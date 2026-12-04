@@ -51,18 +51,14 @@ extension RunActivityAttributes.ContentState {
     var planComplete: Bool { kind == .cooldown }
 
     func roundLabel(plan: RunPlan) -> String {
-        planComplete ? "Plan complete" : "Round \(round) of \(plan.rounds)"
+        planComplete ? "Plan complete" : "Round \(round) of \(plan.roundCount)"
     }
 
     /// What comes after the current interval, in the same words the in-app run screen uses.
     func nextUp(plan: RunPlan) -> String {
-        switch (phase, kind) {
-        case (.locating, _): return "First up: run \(RunFormat.planMiles(plan.runMiles)) mi"
-        case (_, .cooldown): return "Walk it off, then finish"
-        case (_, .run) where plan.walkMiles > 0: return "Next: walk \(RunFormat.planMiles(plan.walkMiles)) mi"
-        case (_, _) where round >= plan.rounds: return "Last one, then cool down"
-        default: return "Next: run \(RunFormat.planMiles(plan.runMiles)) mi"
-        }
+        if phase == .locating { return plan.firstUp }
+        if kind == .cooldown { return "Walk it off, then finish" }
+        return plan.nextUp(afterInterval: completedSegments)
     }
 
     func rail(plan: RunPlan) -> [PlanRail.Segment] {
@@ -81,11 +77,7 @@ enum PlanRail {
     }
 
     static func segments(plan: RunPlan, completed: Int, progress: Double) -> [Segment] {
-        var out: [Segment] = []
-        for _ in 0..<max(plan.rounds, 1) {
-            out.append(Segment(kind: .run, weight: max(plan.runMeters, 1), fill: 0))
-            if plan.walkMeters > 0 { out.append(Segment(kind: .walk, weight: plan.walkMeters, fill: 0)) }
-        }
+        var out = plan.intervals.map { Segment(kind: $0.kind, weight: $0.meters, fill: 0) }
         for i in out.indices {
             out[i].fill = i < completed ? 1 : (i == completed ? min(max(progress, 0), 1) : 0)
         }

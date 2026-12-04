@@ -150,7 +150,7 @@ final class RunTracker: NSObject {
                 resumedAt = fixTime
                 route.append(point(s))
                 phase = .running
-                announce(.run(round: 1))
+                announce(engine.kind == .walk ? .walk : .run(round: 1))
             case .running:
                 guard let meters = filter.accept(s) else { continue }
                 route.append(point(s))
@@ -173,14 +173,17 @@ final class RunTracker: NSObject {
         let plan = engine.plan
         switch event {
         case .run(let round):
-            say("Run. \(spoken(plan.runMiles)) miles. Round \(round) of \(plan.rounds).")
+            say("Run. \(spoken(intervalMiles(plan.runMiles))) miles. Round \(round) of \(plan.roundCount).")
         case .walk:
-            say("Walk. \(spoken(plan.walkMiles)) miles.")
+            say("Walk. \(spoken(intervalMiles(plan.walkMiles))) miles.")
         case .planComplete:
             say("Plan complete. Walk to cool down, then finish your run.")
         }
         AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
     }
+
+    /// The current interval's length, which is shorter than planned when a cap cuts it off.
+    private func intervalMiles(_ planned: Double) -> Double { engine.target.map { $0 / RunPlan.metersPerMile } ?? planned }
 
     private func spoken(_ miles: Double) -> String { RunFormat.planMiles((miles * 100).rounded() / 100) }
 

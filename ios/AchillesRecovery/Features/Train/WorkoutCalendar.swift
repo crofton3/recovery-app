@@ -276,13 +276,16 @@ enum WorkoutFormat {
         return minutes >= 60 ? "\(minutes / 60)h \(minutes % 60)m" : "\(minutes)m"
     }
 
-    /// "135 lb × 10", or "× 12" when no weight was entered.
+    /// "135 lb × 10", or "× 12" when no weight was entered. Timed and distance sets say so, and one-sided sets name the side.
     static func set(_ set: WorkoutSet, unit: String) -> String {
         let weight = set.weight.flatMap { $0 > 0 ? TrainStore.format($0) : nil }
-        switch (weight, set.reps) {
-        case let (w?, r?): return "\(w) \(unit) × \(r)"
-        case let (w?, nil): return "\(w) \(unit)"
-        case let (nil, r?): return "× \(r)"
+        let quantity = WeeklyProgram.unitLabel(set.recovery?.quantityUnit)
+        let amount = set.reps.map { reps in quantity.map { "\(reps) \($0)" } ?? String(reps) }
+        let side = set.recovery?.side.flatMap { ["L", "R"].contains($0) ? " · \($0)" : nil } ?? ""
+        switch (weight, amount) {
+        case let (w?, r?): return "\(w) \(unit) × \(r)\(side)"
+        case let (w?, nil): return "\(w) \(unit)\(side)"
+        case let (nil, r?): return "× \(r)\(side)"
         default: return "–"
         }
     }
@@ -297,7 +300,8 @@ enum WorkoutFormat {
         let tr = top.reps ?? 0, pr = previous.reps ?? 0
         if tr != pr {
             let d = tr - pr
-            return ("\(d > 0 ? "+" : "−")\(abs(d)) \(abs(d) == 1 ? "rep" : "reps") vs last time", d > 0)
+            let quantity = WeeklyProgram.unitLabel(top.recovery?.quantityUnit) ?? (abs(d) == 1 ? "rep" : "reps")
+            return ("\(d > 0 ? "+" : "−")\(abs(d)) \(quantity) vs last time", d > 0)
         }
         return ("Same as last time", nil)
     }

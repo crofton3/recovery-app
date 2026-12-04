@@ -106,7 +106,7 @@ extension WorkoutActivityAttributes.ContentState {
             exerciseCount: blocks.count,
             setNumber: si + 1,
             setCount: block.sets.count,
-            target: describe(weight: set.weight, reps: set.reps, unit: unit, withUnit: true),
+            target: describe(weight: set.weight, reps: set.reps, unit: unit, withUnit: true, quantity: block.plan?.quantityUnit ?? "reps"),
             last: set.lastWeight == nil && set.lastReps == nil ? nil
                 : describe(weight: TrainStore.format(set.lastWeight), reps: set.lastReps.map(String.init) ?? "", unit: unit, withUnit: false),
             marks: marks,
@@ -116,9 +116,10 @@ extension WorkoutActivityAttributes.ContentState {
     }
 
     /// "190 lb x 8", "190 lb", "8 reps" or "". Without the unit: "185 x 8".
-    static func describe(weight: String, reps: String, unit: String, withUnit: Bool) -> String {
-        if weight.isEmpty { return reps.isEmpty ? "" : "\(reps) reps" }
+    static func describe(weight: String, reps: String, unit: String, withUnit: Bool, quantity: String = "reps") -> String {
+        if weight.isEmpty { return reps.isEmpty ? "" : "\(reps) \(quantity)" }
         if reps.isEmpty { return "\(weight) \(unit)" }
-        return withUnit ? "\(weight) \(unit) x \(reps)" : "\(weight) x \(reps)"
+        let amount = quantity == "reps" ? reps : "\(reps) \(quantity)"
+        return withUnit ? "\(weight) \(unit) x \(amount)" : "\(weight) x \(amount)"
     }
 }

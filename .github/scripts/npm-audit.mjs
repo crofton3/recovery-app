@@ -4,12 +4,8 @@
 // (so the exception is removed as soon as a fixed version lands).
 import { execFileSync } from 'node:child_process'
 
-const ALLOWED = {
-  // picomatch <=4.0.7 ReDoS via repeated extglobs. No patched release yet; reached through nextra and patch-package.
-  // Accepted because the docs build only globs repository-controlled patterns, and fork PRs run on `pull_request`
-  // with a read-only token and no secrets. Remove once picomatch ships a fix and the lockfile is updated.
-  'GHSA-fc5q-39xc-vjpf': 'picomatch ReDoS, no fix released',
-}
+// Add an entry as 'GHSA-id': 'short reason', with a comment saying why it is safe to accept for now.
+const ALLOWED = {}
 
 let raw
 try {

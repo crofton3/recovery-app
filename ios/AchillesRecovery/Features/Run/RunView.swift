@@ -55,21 +55,33 @@ private struct PlanCard: View {
                 Spacer()
                 Chip(text: "\(RunFormat.planMiles(plan.totalMiles)) mi total", tint: Aurora.strain)
             }
-            Text(plan.walkMiles > 0 ? "Run \(RunFormat.planMiles(plan.runMiles)), walk \(RunFormat.planMiles(plan.walkMiles))" : "Run \(RunFormat.planMiles(plan.runMiles))")
+            Text(headline(plan))
                 .font(.system(size: 22, weight: .semibold))
-            Text(plan.rounds == 1 ? "1 round, distances in miles" : "\(plan.rounds) rounds, distances in miles")
+            Text((plan.roundCount == 1 ? "1 round" : "\(plan.roundCount) rounds") + ", distances in miles"
+                 + (plan.capMiles.map { ", stops at \(RunFormat.planMiles($0))" } ?? ""))
                 .font(.system(size: 15)).foregroundStyle(Aurora.textMuted)
 
             stepper("Run", detail: "miles each round", value: RunFormat.planMiles(plan.runMiles), tint: Aurora.strain,
-                    down: { store.plan.runMiles = Self.step(plan.runMiles, by: -0.05, in: 0.05...10) },
-                    up: { store.plan.runMiles = Self.step(plan.runMiles, by: 0.05, in: 0.05...10) })
+                    down: { customize { $0.runMiles = Self.step(plan.runMiles, by: -0.05, in: 0.05...10) } },
+                    up: { customize { $0.runMiles = Self.step(plan.runMiles, by: 0.05, in: 0.05...10) } })
             stepper("Walk", detail: "miles, 0 for no breaks", value: RunFormat.planMiles(plan.walkMiles), tint: Aurora.recovery,
-                    down: { store.plan.walkMiles = Self.step(plan.walkMiles, by: -0.05, in: 0...5) },
-                    up: { store.plan.walkMiles = Self.step(plan.walkMiles, by: 0.05, in: 0...5) })
-            stepper("Rounds", detail: "run then walk", value: "\(plan.rounds)", tint: Aurora.text,
-                    down: { store.plan.rounds = max(1, plan.rounds - 1) },
-                    up: { store.plan.rounds = min(30, plan.rounds + 1) })
+                    down: { customize { $0.walkMiles = Self.step(plan.walkMiles, by: -0.05, in: 0...5) } },
+                    up: { customize { $0.walkMiles = Self.step(plan.walkMiles, by: 0.05, in: 0...5) } })
+            stepper("Rounds", detail: plan.startsWithWalk == true ? "walk then run" : "run then walk", value: "\(plan.rounds)", tint: Aurora.text,
+                    down: { customize { $0.rounds = max(1, plan.rounds - 1) } },
+                    up: { customize { $0.rounds = min(30, plan.rounds + 1) } })
 
+            DisclosureGroup("Achilles program · manual run stages") {
+                Text(WeeklyProgram.running).font(.footnote)
+                Text(WeeklyProgram.safety).font(.footnote)
+                ForEach(Array([0.4, 0.5, 0.75, 1.0].enumerated()), id: \.offset) { index, distance in
+                    Button((index == 0 ? "Use jog interval" : "Use optional jog interval") + " · \(RunFormat.planMiles(distance)) mi") {
+                        store.plan = RunPlan(runMiles: distance, walkMiles: 0.1, rounds: 4, startsWithWalk: true, capMiles: 2)
+                    }
+                    .buttonStyle(SecondaryButtonStyle())
+                }
+                Text("Jog 6 mph. Walk first; final interval is shortened at 2 miles. These buttons do not provide clearance or check rest days.").font(.caption)
+            }
             Toggle(isOn: $store.voiceCues) {
                 VStack(alignment: .leading, spacing: 0) {
                     Text("Voice cues").font(.system(size: 17, weight: .semibold))
@@ -109,6 +121,21 @@ private struct PlanCard: View {
         .sheet(isPresented: $showTreadmill) { TreadmillLogSheet() }
     }
 
+    private func headline(_ plan: RunPlan) -> String {
+        let run = "run \(RunFormat.planMiles(plan.runMiles))"
+        guard plan.walkMiles > 0 else { return run.capitalizedFirst }
+        let walk = "walk \(RunFormat.planMiles(plan.walkMiles))"
+        return (plan.startsWithWalk == true ? "\(walk), \(run)" : "\(run), \(walk)").capitalizedFirst
+    }
+
+    /// A hand-edited plan is no longer a capped preset, so the cap must not keep shortening it.
+    private func customize(_ change: (inout RunPlan) -> Void) {
+        var plan = store.plan
+        change(&plan)
+        plan.capMiles = nil
+        store.plan = plan
+    }
+
     /// Steps in clean 0.05 mile increments (no floating point drift).
     static func step(_ value: Double, by delta: Double, in range: ClosedRange<Double>) -> Double {
         let next = ((value + delta) * 20).rounded() / 20
@@ -131,6 +158,10 @@ private struct PlanCard: View {
         }
         .accessibilityElement(children: .contain)
     }
+}
+
+private extension String {
+    var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() }
 }
 
 struct RoundStepButton: View {

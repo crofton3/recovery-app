@@ -94,7 +94,7 @@ struct RunStatus: View {
             case .paused:
                 Image(systemName: "pause.fill").font(.system(size: 11, weight: .bold)).foregroundStyle(Aurora.text)
                 Text("Paused").statusLabel(Aurora.text)
-                Text(state.planComplete ? "Cool down" : "\(state.kind.activityTitle), round \(state.round) of \(plan.rounds)")
+                Text(state.planComplete ? "Cool down" : "\(state.kind.activityTitle), round \(state.round) of \(plan.roundCount)")
                     .font(.system(size: 13)).foregroundStyle(Glass.muted)
             case .running:
                 StatusBead(tint: state.kind.activityTint)
