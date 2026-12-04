@@ -23,6 +23,7 @@ struct TrendsView: View {
                 .padding(.bottom, 24)
             }
             .refreshable { await trends.load() }
+            .statusBarScrim()
         }
         .foregroundStyle(Aurora.text)
         .task { await trends.load() }
@@ -90,6 +91,13 @@ private struct ChartCard<Content: View>: View {
         }
         .auroraCard()
     }
+}
+
+/// Leaves room after the last check-in so its axis label isn't cut off.
+private func dateDomain(_ dates: [Date]) -> ClosedRange<Date> {
+    let first = dates.min() ?? Date(), last = dates.max() ?? first
+    let span = max(last.timeIntervalSince(first), 86_400 * 7)
+    return first.addingTimeInterval(-span * 0.03)...last.addingTimeInterval(span * 0.14)
 }
 
 private extension View {
@@ -257,6 +265,7 @@ private struct BodyCard: View {
                     PointMark(x: .value("Day", day(c.date), unit: .day), y: .value("Weight", c.bodyWeight ?? 0))
                         .foregroundStyle(Aurora.text).symbolSize(40)
                 }
+                .chartXScale(domain: dateDomain(weights.map { day($0.date) }))
                 .chartYScale(domain: .automatic(includesZero: false))
                 .auroraAxes()
                 .frame(height: 170)

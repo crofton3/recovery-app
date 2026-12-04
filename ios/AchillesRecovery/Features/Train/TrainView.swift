@@ -34,6 +34,7 @@ struct TrainView: View {
                     .padding(.bottom, 24)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                .statusBarScrim()
             }
             .foregroundStyle(Aurora.text)
             .toolbar(.hidden, for: .navigationBar)
@@ -170,7 +171,7 @@ private struct ExerciseCard: View {
                             Text("Plan: \(p.summary)").font(.system(size: 13)).foregroundStyle(Aurora.strain)
                         }
                         if block.priorBest > 0 {
-                            Text("Beat your last sessions to earn a PR").font(.system(size: 13)).foregroundStyle(Aurora.textMuted)
+                            Text("Beat your best to earn a PR").font(.system(size: 13)).foregroundStyle(Aurora.textMuted)
                         } else {
                             Text("First time logging this").font(.system(size: 13)).foregroundStyle(Aurora.textMuted)
                         }
@@ -253,13 +254,18 @@ struct SetRowView: View {
             .foregroundStyle(Aurora.textMuted).frame(width: 22)
             field($draft.weight, caption: draft.lastWeight.map { "was \(TrainStore.format($0)) \(unit)" } ?? unit, keyboard: .decimalPad, label: "Weight for set \(number)")
             field($draft.reps, caption: draft.lastReps.map { "was \($0)" } ?? (quantityUnit ?? "reps"), keyboard: .numberPad, label: "\((quantityUnit ?? "reps").capitalized) for set \(number)")
-            if draft.isPR {
-                Text("PR").font(.system(size: 12, weight: .bold)).tracking(0.7)
-                    .foregroundStyle(Aurora.nutrition)
-                    .padding(.horizontal, 8).padding(.vertical, 2)
-                    .background(Aurora.nutrition.opacity(0.14), in: Capsule())
-                    .transition(.scale(scale: 0.8).combined(with: .opacity))
+            // The slot is always there, so the fields line up whether or not a set is a record.
+            ZStack {
+                if draft.isPR {
+                    Text("PR").font(.system(size: 12, weight: .bold)).tracking(0.7)
+                        .foregroundStyle(Aurora.nutrition)
+                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(Aurora.nutrition.opacity(0.14), in: Capsule())
+                        .fixedSize()
+                        .transition(.scale(scale: 0.8).combined(with: .opacity))
+                }
             }
+            .frame(width: 32)
             Button(action: onToggle) {
                 Image(systemName: "checkmark").font(.system(size: 16, weight: .heavy))
                     .foregroundStyle(draft.done ? Aurora.onAccent : Color.clear)

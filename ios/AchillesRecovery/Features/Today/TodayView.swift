@@ -6,13 +6,6 @@ struct TodayView: View {
     var body: some View {
         ZStack {
             Aurora.bg.ignoresSafeArea()
-            LinearGradient(colors: [Aurora.recovery, Aurora.strain, Aurora.sleep], startPoint: .topLeading, endPoint: .bottomTrailing)
-                .opacity(0.10)
-                .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom))
-                .frame(height: 240)
-                .frame(maxHeight: .infinity, alignment: .top)
-                .ignoresSafeArea()
-
             ScrollView {
                 VStack(spacing: 20) {
                     header
@@ -21,6 +14,7 @@ struct TodayView: View {
                         NutritionCard()
                         WaterCard()
                     }
+                    .fixedSize(horizontal: false, vertical: true)
                     DueTodayCard()
                     AchillesCheckCard()
                     if let message = store.errorMessage {
@@ -31,6 +25,16 @@ struct TodayView: View {
                 .padding(.bottom, 24)
             }
             .refreshable { await store.refresh() }
+            .statusBarScrim()
+
+            // Drawn over the scrim so the colour runs unbroken to the top of the screen.
+            LinearGradient(colors: [Aurora.recovery, Aurora.strain, Aurora.sleep], startPoint: .topLeading, endPoint: .bottomTrailing)
+                .opacity(0.10)
+                .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom))
+                .frame(height: 240)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
         }
         .foregroundStyle(Aurora.text)
         .task {
@@ -164,10 +168,11 @@ private struct NutritionCard: View {
                 RingSpec(value: Double(store.protein) / Double(max(store.proteinTarget, 1)), color: Aurora.nutrition, label: "Protein", display: "\(store.protein) of \(store.proteinTarget) grams"),
             ], size: 124, stroke: 16, gap: 5) { EmptyView() }
             VStack(spacing: 6) {
-                row("Calories", "\(store.calories)")
+                row("Calories", store.calories.formatted())
                 row("Protein", "\(store.protein) g")
             }
         }
+        .frame(maxHeight: .infinity, alignment: .top)
         .auroraCard()
     }
 
@@ -197,6 +202,7 @@ private struct WaterCard: View {
             Button("+ 8 oz") { Task { await store.addWater(8) } }
                 .buttonStyle(SecondaryButtonStyle())
         }
+        .frame(maxHeight: .infinity, alignment: .top)
         .auroraCard()
     }
 }
@@ -214,7 +220,7 @@ private struct DueTodayCard: View {
                 ForEach(store.schedule) { item in
                     VStack(alignment: .leading, spacing: 2) {
                         Text(item.title).font(.system(size: 22, weight: .semibold))
-                        if let t = item.reminderTime { Text("Reminder \(String(t.prefix(5)))").font(.system(size: 15)).foregroundStyle(Aurora.textMuted) }
+                        if let t = item.reminderTime { Text("Reminder \(timeLabel(t))").font(.system(size: 15)).foregroundStyle(Aurora.textMuted) }
                     }
                 }
                 Button("Start workout") {}.buttonStyle(PrimaryButtonStyle())

@@ -46,7 +46,9 @@ struct ScheduleEditorView: View {
                 Button { target = EditTarget(weekday: weekday, item: nil) } label: {
                     Image(systemName: "plus").font(.system(size: 15, weight: .bold)).foregroundStyle(Aurora.strain)
                         .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
+                .padding(.vertical, -8)
                 .accessibilityLabel("Add session on \(dayNames[weekday])")
             }
             .frame(minHeight: 28)
@@ -84,6 +86,9 @@ func timeLabel(_ hhmmss: String) -> String {
 }
 
 struct ScheduleItemSheet: View {
+    /// Newer iOS draws steppers taller than a line of text, so stacked ones collide without a set row height.
+    private let stepperRow: CGFloat = 44
+
     @Environment(TrainStore.self) private var train
     @Environment(\.dismiss) private var dismiss
 
@@ -114,13 +119,16 @@ struct ScheduleItemSheet: View {
                             Text(train.exercises.first(where: { $0.id == entry.exerciseId })?.name ?? "Unknown exercise")
                                 .font(.headline)
                             Stepper("Sets: \(entry.sets)", value: $entry.sets, in: 1...10)
+                                .frame(minHeight: stepperRow)
                             Stepper("Target (\(entry.quantityUnit ?? "reps")): \(entry.reps)", value: $entry.reps, in: 1...300)
+                                .frame(minHeight: stepperRow)
                                 .onChange(of: entry.reps) { _, reps in
                                     if let upper = entry.maxReps, upper < reps { entry.maxReps = reps }
                                 }
                             if entry.maxReps != nil {
                                 Stepper("Upper target: \(entry.maxReps ?? entry.reps)", value: Binding(
                                     get: { max(entry.maxReps ?? entry.reps, entry.reps) }, set: { entry.maxReps = $0 }), in: entry.reps...300)
+                                    .frame(minHeight: stepperRow)
                             }
                             if let notes = entry.notes, !notes.isEmpty { Text(notes).font(.footnote) }
                         }
@@ -130,7 +138,11 @@ struct ScheduleItemSheet: View {
                     .onMove { plan.move(fromOffsets: $0, toOffset: $1) }
                     Button("Choose exercises") { choosing = true }
                 } header: {
-                    Text("Exercises, in order")
+                    HStack {
+                        Text("Exercises, in order")
+                        Spacer()
+                        EditButton().textCase(nil)
+                    }
                 } footer: {
                     Text("Swipe left to remove, or tap Edit to reorder. Sets and reps are your targets. Weights come from your last session.")
                 }
@@ -139,6 +151,7 @@ struct ScheduleItemSheet: View {
                         Button("Delete session", role: .destructive) {
                             Task { await train.deleteScheduleItem(item.id); dismiss() }
                         }
+                        .foregroundStyle(Aurora.alert)
                     }
                 }
             }
@@ -151,7 +164,6 @@ struct ScheduleItemSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") { save() }.disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
-                ToolbarItem(placement: .bottomBar) { EditButton() }
             }
             .sheet(isPresented: $choosing) {
                 NavigationStack {

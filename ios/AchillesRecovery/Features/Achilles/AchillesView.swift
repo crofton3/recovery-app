@@ -31,6 +31,7 @@ struct AchillesView: View {
                 .animation(Aurora.base, value: store.loaded)
             }
             .refreshable { await store.load() }
+            .statusBarScrim()
         }
         .foregroundStyle(Aurora.text)
         .task { await store.load() }
@@ -112,6 +113,11 @@ private struct PhaseCard: View {
 
 // MARK: Milestones
 
+/// "Nov 7" from a stored "2026-11-07".
+private func shortDate(_ stored: String) -> String {
+    Day.parse(String(stored.prefix(10)))?.formatted(.dateTime.month(.abbreviated).day()) ?? stored
+}
+
 private struct MilestonesCard: View {
     @Environment(AchillesStore.self) private var store
     var onAdd: () -> Void
@@ -137,7 +143,7 @@ private struct MilestonesCard: View {
                             .overlay(Circle().stroke(m.doneAt == nil ? Aurora.borderControl : Aurora.recovery, lineWidth: 1.5))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(m.title).font(.system(size: 17)).foregroundStyle(Aurora.text).multilineTextAlignment(.leading)
-                            Text(m.doneAt.map { "Done \($0)" } ?? (m.targetWeek.map { "Target week \($0)" } ?? "No target"))
+                            Text(m.doneAt.map { "Done \(shortDate($0))" } ?? (m.targetWeek.map { "Target week \($0)" } ?? "No target"))
                                 .font(.system(size: 13)).foregroundStyle(Aurora.textMuted)
                         }
                         Spacer()
@@ -250,8 +256,8 @@ private struct MotionCard: View {
 
     @ViewBuilder private func symmetryChip(_ pct: Int?) -> some View {
         if let pct {
-            let (tint, word) = pct >= 90 ? (Aurora.recovery, "") : (pct >= 60 ? (Aurora.nutrition, "") : (Aurora.alert, ": low"))
-            Chip(text: "\(pct)% of other side\(word)", tint: tint)
+            let (tint, word) = pct >= 90 ? (Aurora.recovery, "side") : (pct >= 60 ? (Aurora.nutrition, "side") : (Aurora.alert, "· low"))
+            Chip(text: "\(pct)% of other \(word)", tint: tint).fixedSize()
         } else {
             Chip(text: "No data", tint: Aurora.textMuted)
         }
@@ -267,7 +273,7 @@ private struct MotionCard: View {
                 }
             }
             .frame(height: 10)
-            Text(value.map { "\(TrainStore.format($0)) \(unit)" } ?? "--")
+            Text(value.map { TrainStore.format($0) + (unit == "°" ? "" : " ") + unit } ?? "--")
                 .font(.system(size: 15, weight: .semibold)).monospacedDigit()
                 .frame(minWidth: 76, alignment: .trailing)
         }

@@ -72,8 +72,13 @@ private struct PlanCard: View {
                     up: { customize { $0.rounds = min(30, plan.rounds + 1) } })
 
             DisclosureGroup("Achilles program · manual run stages") {
-                Text(WeeklyProgram.running).font(.footnote)
-                Text(WeeklyProgram.safety).font(.footnote)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(WeeklyProgram.running)
+                    Text(WeeklyProgram.safety)
+                }
+                .font(.footnote)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, 8)
                 ForEach(Array([0.4, 0.5, 0.75, 1.0].enumerated()), id: \.offset) { index, distance in
                     Button((index == 0 ? "Use jog interval" : "Use optional jog interval") + " · \(RunFormat.planMiles(distance)) mi") {
                         store.plan = RunPlan(runMiles: distance, walkMiles: 0.1, rounds: 4, startsWithWalk: true, capMiles: 2)
@@ -207,7 +212,7 @@ private struct HistoryCard: View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("\(RunFormat.miles(run.distanceM)) mi").font(.system(size: 17, weight: .semibold)).monospacedDigit().foregroundStyle(Aurora.text)
-                Text(subtitle(run)).font(.system(size: 13)).foregroundStyle(Aurora.textMuted)
+                Text(subtitle(run)).font(.system(size: 13)).foregroundStyle(Aurora.textMuted).multilineTextAlignment(.leading)
             }
             Spacer()
             if run.isTreadmill {
@@ -224,6 +229,6 @@ private struct HistoryCard: View {
 
     private func subtitle(_ run: RunRecord) -> String {
         let day = run.started?.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day()) ?? run.date
-        return "\(day) · \(RunFormat.duration(Double(run.durationS))) · \(RunFormat.pace(meters: run.runM, seconds: Double(run.runS))) /mi run"
+        return "\(day) · \(RunFormat.duration(Double(run.durationS)))\n\(RunFormat.pace(meters: run.runM, seconds: Double(run.runS))) /mi run"
     }
 }
