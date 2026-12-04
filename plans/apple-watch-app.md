@@ -6,7 +6,7 @@ Status: proposal · December 2026 · Depends on: [Apple Health integration](appl
 
 A deliberately simple Watch companion. It does the few things that are better on the wrist than on the phone, and nothing else:
 
-1. **Glance at readiness**: Readiness, Load and Sleep rings, plus rehab phase and day.
+1. **Glance at recovery**: the three rings from whichever source is selected (WHOOP Recovery / Strain / Sleep, or Apple Health Readiness / Load / Sleep), plus rehab phase and day. The watch app works the same whether you wear WHOOP, rely on the Watch, or both.
 2. **Log the daily pain & swelling check**: crown to pick, one tap to save.
 3. **Log sets during a lift** without touching the phone.
 4. **Run/walk intervals with haptics**: the watch taps your wrist at each change, with live heart rate and no phone needed.
@@ -33,7 +33,7 @@ These are Recovery Aurora (see `DESIGN.md`) adapted to watchOS:
 
 | # | Screen | Shows | Actions |
 |---|---|---|---|
-| 1 | **Today** (home) | Readiness ring hero, small Load and Sleep rings, "Phase 2 · Day 41" | Tap a ring → value detail. Scroll → the cards below |
+| 1 | **Today** (home) | Recovery or Readiness ring hero (labelled by source), small Load and Sleep rings, "Phase 2 · Day 41" | Tap a ring → value detail. Scroll → the cards below |
 | 2 | **Check-in** | Pain 0–10, then swelling 0–3 | Crown to pick, then **Log**. Auto-hides once logged today |
 | 3 | **Workout** | Next exercise, "3 × 12", last time's value, set dots | **Done set** (crown adjusts reps/weight first). Then a rest timer with a haptic at the end |
 | 4 | **Run/walk** | RUN / WALK in big type, time left in the interval, distance, heart rate, pace | Start / pause / end. Swipe for the workout controls page |

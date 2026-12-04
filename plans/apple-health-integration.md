@@ -1,12 +1,27 @@
-# Plan: Apple Health integration (and retiring WHOOP)
+# Plan: Apple Health integration (alongside WHOOP)
 
 Status: proposal · December 2026
 
 ## Goal
 
-Replace WHOOP as the source of recovery, sleep and strain data with Apple Health, fed by the Apple Watch. At the same time, write what the app already logs (food, water, weight, runs, lifts) back into Health so Apple's Fitness and Health apps see the whole picture.
+Add Apple Health, fed by the Apple Watch, as a **second** source of recovery, sleep and strain data next to WHOOP. You choose which source the app uses, and can switch at any time. At the same time, write what the app already logs (food, water, weight, runs, lifts) back into Health so Apple's Fitness and Health apps see the whole picture.
 
-When this is done the app has no WHOOP code, no WHOOP secrets, and no WHOOP cron job. Your WHOOP history stays in the database and keeps showing up in Trends.
+WHOOP stays fully supported. If you ever decide to drop it, the last section is an optional checklist for removing it cleanly.
+
+## Choosing a source
+
+A new **Recovery source** setting, stored in `user_settings.recovery_source`:
+
+| Setting | What the Today rings and Trends show |
+|---|---|
+| **WHOOP** | Today's behaviour: WHOOP Recovery / Strain / Sleep. Apple Health is still read for gait, steps and workouts if allowed |
+| **Apple Health** | Our Readiness / Load / Sleep scores computed from Watch data. WHOOP isn't synced (the cron can stay or be paused) |
+| **Auto** (default once both are connected) | WHOOP for a day if it has a recovery score, otherwise Apple Health. This covers days the strap is charging or left at home |
+
+- Both sources keep syncing into their own tables (`whoop_daily`, `health_daily`), so switching is instant and loses nothing.
+- Ring labels follow the source: "Recovery / Strain" for WHOOP, "Readiness / Load" for Apple Health, so a WHOOP score is never passed off as ours or the other way round. A small chip on the card names the source ("WHOOP" / "Apple Watch").
+- Trends can overlay both on the same chart while you wear both, which is the easiest way to see whether the Readiness formula tracks WHOOP Recovery for you.
+- Gait metrics (walking asymmetry, speed) come from Health whatever the setting, because WHOOP doesn't have them.
 
 ## Why this is a bigger change than swapping one API for another
 
@@ -55,7 +70,7 @@ Runs and lifts recorded **on the Watch** are saved to Health by the Watch workou
 
 All three are pure Swift functions in a new `Data/Readiness.swift`, unit tested with fixed inputs, the same way `StrainTarget` and `RunEngine` are tested today.
 
-**Readiness (0–100), replaces WHOOP Recovery**
+**Readiness (0–100), the Apple Health counterpart to WHOOP Recovery**
 
 - Baselines: rolling 30-day mean and SD of overnight HRV (natural log) and resting HR, excluding the night being scored.
 - `hrvZ = (ln(hrvToday) − mean) / sd`, `rhrZ = −(rhrToday − mean) / sd`, `sleepRatio = asleep / sleepNeed` (capped at 1.1).
@@ -63,10 +78,10 @@ All three are pure Swift functions in a new `Data/Readiness.swift`, unit tested 
 - **Calibrating state:** fewer than 7 nights of HRV means no score. Show "Calibrating · 4 of 7 nights" instead of a fake number.
 - Same colour bands as now (green / yellow / red), always with a word ("Ready", "Steady", "Take it easy").
 
-**Load (0–21-ish scale, replaces Strain)**
+**Load (0–21-ish scale, the counterpart to Strain)**
 
 - Effort-weighted workout minutes plus active energy above a resting floor, mapped onto a log curve so the scale feels like the old strain number.
-- `StrainTarget` stays, renamed `LoadTarget`, still driven by Readiness. Drop the manual "copy from the WHOOP app" override.
+- `StrainTarget` is reused for Load, driven by Readiness. The manual "copy from the WHOOP app" override only applies when the source is WHOOP.
 
 **Sleep (percent of need)**
 
@@ -100,7 +115,9 @@ create table public.health_daily (
 );
 ```
 
-Plus a view `recovery_daily` that unions `whoop_daily` (mapped: `recovery_score → readiness`, `strain → load`, `hrv → hrv_rmssd`) and `health_daily`, with a `source` column. Trends reads the view, so the chart runs continuously across the switch, with a marker on the day you changed devices and HRV drawn as two separate series.
+Plus a view `recovery_daily` with one row per date **per source** (`source` = `whoop` or `apple_health`), mapping `whoop_daily` columns onto the same names (`recovery_score → score`, `strain → load`, `hrv → hrv_rmssd`). The app picks rows by the Recovery source setting, and Auto resolves per date. Trends can show one source or overlay both. HRV is always drawn as two separate series (RMSSD vs SDNN).
+
+Also: `alter table user_settings add column recovery_source text default 'whoop' check (recovery_source in ('whoop','apple_health','auto'));`
 
 RLS and policies follow the existing single-user pattern. Add schema tests to `supabase/tests/database/schema.test.sql`.
 
@@ -116,20 +133,21 @@ RLS and policies follow the existing single-user pattern. Add schema tests to `s
    - `HKAnchoredObjectQuery` for workouts, so only new ones are processed.
    - `upsertDaily()` writes to `health_daily` through the existing `API`.
 3. **`Data/HealthWriter.swift`**: called from `FuelStore`, `AppStore` (water), `TrendsStore` (body), `RunStore`, `TrainStore` after their existing Supabase writes succeed.
-4. **`AppStore`**: replace `whoop: WhoopDaily?` with `today: RecoveryDaily?`; `syncWhoop` becomes `refreshHealth`; remove `connectWhoop`, `whoopConnected`, `whoopMessage`.
-5. **Today**: `WhoopCard` becomes `RecoveryCard`. The same ring cluster, labelled Readiness / Load / Sleep. "Connect WHOOP" becomes "Allow Apple Health", shown only when permission hasn't been asked.
+4. **`AppStore`**: keep `whoop`, `syncWhoop`, `connectWhoop` as they are. Add `health: HealthDaily?`, `refreshHealth()`, `recoverySource`, and a computed `today: RecoveryDaily?` that applies the setting (including Auto's per-day fallback). On launch, refresh whichever sources are connected.
+5. **Today**: `WhoopCard` becomes `RecoveryCard`, driven by `today`. The same ring cluster; labels and the source chip follow the source. Connect buttons for both ("Connect WHOOP", "Allow Apple Health"), each shown only when that source isn't set up. The strain-target override stays for WHOOP.
 6. **Trends**: read `recovery_daily`; add a Gait card (walking asymmetry and speed with rehab-phase bands behind them).
-7. **Settings**: sleep need, and a "Write to Apple Health" toggle per category.
-8. **`DemoBackend`**: replace WHOOP demo rows with demo `health_daily` rows so screenshots and tests still work.
-9. **Tests**: `ReadinessTests` (baselines, calibrating state, clamping), `SleepWindowTests` (day attribution around midnight and naps), `LoadTests`, and an update to `DemoBackendTests`.
+7. **Settings**: Recovery source (WHOOP / Apple Health / Auto), sleep need, and a "Write to Apple Health" toggle per category.
+8. **`DemoBackend`**: add demo `health_daily` rows alongside the WHOOP ones so screenshots and tests cover both sources.
+9. **Tests**: `ReadinessTests` (baselines, calibrating state, clamping), `SleepWindowTests` (day attribution around midnight and naps), `LoadTests`, `RecoverySourceTests` (Auto picks WHOOP when present and Health otherwise), and an update to `DemoBackendTests`.
 
 HealthKit doesn't run in this repo's Linux CI, so keep HealthKit calls behind a small `HealthSource` protocol and test the scoring against a fake.
 
-## Removing WHOOP
+## Optional, later: dropping WHOOP
 
-Do this last, once a week of Health data looks right.
+Not part of this work. Do this only if you decide to stop wearing WHOOP. Your WHOOP history stays in `whoop_daily` and Trends keeps showing it.
 
-- [ ] Delete `WhoopConnector.swift`, WHOOP code in `AppStore`, `WhoopDaily` (replaced by `RecoveryDaily`), and the WHOOP copy in `TodayView` / `TrendsView`.
+- [ ] Set Recovery source to Apple Health, or just leave it on Auto. With no new WHOOP data, Auto already falls back to Health, so this alone is enough. The steps below only clean up.
+- [ ] Delete `WhoopConnector.swift`, the WHOOP sync code in `AppStore`, and the WHOOP connect UI. Keep the read path for `whoop_daily` history.
 - [ ] Delete `supabase/functions/whoop-auth` and `whoop-sync`, and their `config.toml` entries.
 - [ ] Migration: `select cron.unschedule('whoop-sync-twice-daily');`, then `drop table whoop_tokens, whoop_oauth_state;`. **Keep `whoop_daily`** as read-only history.
 - [ ] `supabase secrets unset WHOOP_CLIENT_ID WHOOP_CLIENT_SECRET`, and delete the app in the WHOOP developer dashboard.
@@ -143,12 +161,14 @@ Do this last, once a week of Health data looks right.
 | 1 | HealthKit permission, read HRV / RHR / sleep / active energy, `health_daily` table, Readiness + Load + Sleep scoring with tests, Today card switched over | ~3–4 days |
 | 2 | Background delivery, Trends on `recovery_daily`, gait card | ~2 days |
 | 3 | Write-back (food, water, weight, runs, lifts) with sync identifiers | ~2 days |
-| 4 | Remove WHOOP (code, functions, cron, tables, secrets, docs) | ~1 day |
+| 4 | Recovery source setting with Auto fallback, both-source overlay in Trends, docs page `apple-health.mdx` | ~1 day |
+| (later, optional) | Drop WHOOP, if you decide to | ~1 day |
 
-Phase 1 can ship while WHOOP is still connected. Running both for a few days lets you sanity-check the Readiness score against WHOOP Recovery before you take the band off for good.
+Nothing here changes how WHOOP works today, and the default source stays WHOOP until you switch it. Wearing both for a few weeks lets you see how closely Readiness follows WHOOP Recovery for you before you rely on it.
 
 ## Open questions
 
 - **Free Apple ID:** the README says the app runs on a free developer account. Check that HealthKit and background delivery provision on a Personal Team for your Xcode version. If they don't, Health needs the $99 program, and so does a Watch app that you don't want to reinstall every 7 days.
 - Is 8 h the right default sleep need for you?
 - Do you want Health's walking metrics shown in the Achilles tab as well as Trends?
+- Should Auto prefer Apple Health instead of WHOOP when both have a score for the same day?
