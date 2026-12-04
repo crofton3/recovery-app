@@ -18,7 +18,7 @@
   "overrides": {
     "zod": "^4.6.7",
     "katex": "^0.19.1",
-    "minimatch": "^11.0.4"
+    "minimatch": "^11.0.8"
   },
   "devDependencies": {
     "patch-package": "^8.0.1"
