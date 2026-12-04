@@ -61,7 +61,7 @@ struct RunLiveView: View {
             .background((gps.good ? Aurora.recovery : Aurora.nutrition).opacity(0.14), in: Capsule())
             Spacer()
             if tracker.phase != .locating {
-                Text(engine.planComplete ? "Plan complete" : "Round \(engine.round) of \(engine.plan.rounds)")
+                Text(engine.planComplete ? "Plan complete" : "Round \(engine.round) of \(engine.plan.roundCount)")
                     .font(.system(size: 15, weight: .semibold)).foregroundStyle(Aurora.textMuted)
             }
         }
@@ -92,14 +92,9 @@ struct RunLiveView: View {
     }
 
     private func nextUp(_ engine: RunEngine) -> String {
-        let plan = engine.plan
-        switch (tracker.phase, engine.kind) {
-        case (.locating, _): return "First up: run \(RunFormat.planMiles(plan.runMiles)) mi"
-        case (_, .cooldown): return "Walk it off, then tap Finish"
-        case (_, .run) where plan.walkMiles > 0: return "Next: walk \(RunFormat.planMiles(plan.walkMiles)) mi"
-        case (_, _) where engine.round >= plan.rounds: return "Last one, then cool down"
-        default: return "Next: run \(RunFormat.planMiles(plan.runMiles)) mi"
-        }
+        if tracker.phase == .locating { return engine.plan.firstUp }
+        if engine.planComplete { return "Walk it off, then finish" }
+        return engine.plan.nextUp(afterInterval: engine.completed.count)
     }
 
     private func stat(_ label: String, _ value: String, unit: String) -> some View {

@@ -8,10 +8,58 @@ struct RunPlan: Codable, Equatable {
     /// Zero means no walk breaks.
     var walkMiles = 0.1
     var rounds = 4
+    var startsWithWalk: Bool?
+    var capMiles: Double?
 
     var runMeters: Double { runMiles * Self.metersPerMile }
     var walkMeters: Double { walkMiles * Self.metersPerMile }
-    var totalMiles: Double { Double(rounds) * (runMiles + walkMiles) }
+    var totalMiles: Double { min(Double(rounds) * (runMiles + walkMiles), capMiles ?? .greatestFiniteMagnitude) }
+
+    struct Interval: Equatable {
+        var kind: RunSegment.Kind
+        var meters: Double
+    }
+
+    /// Every planned interval in order. A distance cap shortens the last one and drops the rest.
+    var intervals: [Interval] {
+        let run = Interval(kind: .run, meters: max(runMeters, 1))
+        var round = [run]
+        if walkMeters > 0 {
+            let walk = Interval(kind: .walk, meters: walkMeters)
+            round = startsWithWalk == true ? [walk, run] : [run, walk]
+        }
+        var left = capMiles.map { $0 * Self.metersPerMile } ?? .greatestFiniteMagnitude
+        var out: [Interval] = []
+        for var interval in Array(repeating: round, count: max(rounds, 1)).joined() {
+            // Anything under half a metre is rounding left over from the cap, not an interval.
+            guard left > 0.5 else { break }
+            interval.meters = min(interval.meters, left)
+            left -= interval.meters
+            out.append(interval)
+        }
+        return out
+    }
+
+    private var intervalsPerRound: Int { walkMeters > 0 ? 2 : 1 }
+
+    /// Rounds actually covered, which a cap can make fewer than `rounds`.
+    var roundCount: Int { (intervals.count + intervalsPerRound - 1) / intervalsPerRound }
+
+    /// The 1-based round the interval at `index` belongs to.
+    func round(ofInterval index: Int) -> Int { min(index / intervalsPerRound + 1, max(roundCount, 1)) }
+
+    /// "First up: walk 0.1 mi", for before the run has started.
+    var firstUp: String {
+        intervals.first.map { "First up: \($0.kind.rawValue) \(RunFormat.planMiles($0.meters / Self.metersPerMile)) mi" } ?? ""
+    }
+
+    /// What follows the interval at `index`.
+    func nextUp(afterInterval index: Int) -> String {
+        let all = intervals
+        guard all.indices.contains(index + 1) else { return "Last one, then cool down" }
+        let next = all[index + 1]
+        return "Next: \(next.kind.rawValue) \(RunFormat.planMiles(next.meters / Self.metersPerMile)) mi"
+    }
 }
 
 struct RunSegment: Codable, Equatable {
@@ -41,15 +89,16 @@ struct RunEngine {
     /// Active seconds at the previous update.
     private var lastElapsed: TimeInterval = 0
 
-    init(plan: RunPlan) { self.plan = plan }
+    init(plan: RunPlan) {
+        self.plan = plan
+        kind = plan.intervals.first?.kind ?? .run
+    }
 
     /// Length of the current interval. Nil once the plan is done.
     var target: Double? {
-        switch kind {
-        case .run: max(plan.runMeters, 1)
-        case .walk: max(plan.walkMeters, 1)
-        case .cooldown: nil
-        }
+        guard kind != .cooldown else { return nil }
+        let all = plan.intervals
+        return all.indices.contains(completed.count) ? all[completed.count].meters : nil
     }
 
     var remaining: Double? { target.map { max($0 - segmentMeters, 0) } }
@@ -74,16 +123,14 @@ struct RunEngine {
             completed.append(RunSegment(kind: kind, meters: target, seconds: max(crossedAt - segmentStart, 0)))
             segmentStart = crossedAt
             segmentMeters = carry
-            if kind == .run && plan.walkMeters > 0 {
-                kind = .walk
-                events.append(.walk)
-            } else if round >= plan.rounds {
+            let all = plan.intervals
+            if all.indices.contains(completed.count) {
+                kind = all[completed.count].kind
+                round = plan.round(ofInterval: completed.count)
+                events.append(kind == .walk ? .walk : .run(round: round))
+            } else {
                 kind = .cooldown
                 events.append(.planComplete)
-            } else {
-                round += 1
-                kind = .run
-                events.append(.run(round: round))
             }
         }
         return events

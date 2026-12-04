@@ -77,7 +77,7 @@ struct TrainView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .auroraCard()
             }
-            StartCard()
+            StartCard(openRun: { mode = 2 })
             WorkoutCalendarCard(onOpen: { openDay = $0 })
         }
     }
@@ -85,6 +85,7 @@ struct TrainView: View {
 
 private struct StartCard: View {
     @Environment(TrainStore.self) private var train
+    var openRun: () -> Void
 
     var body: some View {
         let today = train.weekSchedule.filter { $0.weekday == Day.weekday }
@@ -97,9 +98,19 @@ private struct StartCard: View {
             ForEach(today) { item in
                 VStack(alignment: .leading, spacing: 8) {
                     Text(item.title).font(.system(size: 22, weight: .semibold))
-                    Text("\(item.exerciseIds?.count ?? 0) exercises").font(.system(size: 15)).foregroundStyle(Aurora.textMuted)
-                    Button("Start workout") { Task { await train.startSession(from: item) } }
-                        .buttonStyle(PrimaryButtonStyle())
+                    if item.entries.isEmpty && item.id == WeeklyProgram.scheduleId(weekday: 0) {
+                        Text("Rest day. No lifting or running.").font(.system(size: 15)).foregroundStyle(Aurora.textMuted)
+                    } else if item.entries.isEmpty && item.id == WeeklyProgram.scheduleId(weekday: 6) {
+                        Text("Check soreness and rest days first.").font(.system(size: 15)).foregroundStyle(Aurora.textMuted)
+                        Button("Open Run", action: openRun).buttonStyle(PrimaryButtonStyle(tint: Aurora.strain))
+                    } else {
+                        Text("\(item.exerciseIds?.count ?? 0) exercises").font(.system(size: 15)).foregroundStyle(Aurora.textMuted)
+                        Button("Start workout") { Task { await train.startSession(from: item) } }
+                            .buttonStyle(PrimaryButtonStyle())
+                        if item.id == WeeklyProgram.scheduleId(weekday: 2) {
+                            Button("Open Run for after lifting", action: openRun).buttonStyle(SecondaryButtonStyle())
+                        }
+                    }
                 }
             }
             Button("Quick session") { Task { await train.startSession(from: nil) } }
@@ -156,7 +167,7 @@ private struct ExerciseCard: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(block.exercise.name).font(.system(size: 17, weight: .semibold))
                         if let p = block.plan {
-                            Text("Plan: \(p.sets) sets × \(p.reps) reps").font(.system(size: 13)).foregroundStyle(Aurora.strain)
+                            Text("Plan: \(p.summary)").font(.system(size: 13)).foregroundStyle(Aurora.strain)
                         }
                         if block.priorBest > 0 {
                             Text("Beat your last sessions to earn a PR").font(.system(size: 13)).foregroundStyle(Aurora.textMuted)
@@ -189,9 +200,15 @@ private struct ExerciseCard: View {
                 } message: {
                     Text("Sets you've already marked done for this exercise will be deleted.")
                 }
+                if let plan = block.plan, plan.programKey != nil {
+                    if let notes = plan.notes, !notes.isEmpty { Text(notes).font(.footnote) }
+                    let logged = block.sets.map { WeeklyProgram.Logged(done: $0.done, reps: Int($0.reps), recovery: $0.recovery) }
+                    Text(WeeklyProgram.recommendation(plan: plan, sets: logged)).font(.footnote).foregroundStyle(Aurora.textMuted)
+                }
                 VStack(spacing: 8) {
                     ForEach(Array(block.sets.enumerated()), id: \.element.id) { si, set in
-                        SetRowView(draft: train.binding(exerciseId: exerciseId, setId: set.id, fallback: set), number: si + 1, unit: block.exercise.unit) {
+                        SetRowView(draft: train.binding(exerciseId: exerciseId, setId: set.id, fallback: set), number: si + 1, unit: block.exercise.unit,
+                                   quantityUnit: block.plan?.quantityUnit, tracksRecovery: block.plan?.programKey != nil) {
                             Task { await train.toggleDone(exerciseId: exerciseId, setId: set.id) }
                         }
                     }
@@ -209,13 +226,33 @@ struct SetRowView: View {
     @Binding var draft: TrainStore.SetDraft
     var number: Int
     var unit: String
+    var quantityUnit: String?
+    var tracksRecovery = false
     var onToggle: () -> Void
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            row
+            if tracksRecovery {
+                DisclosureGroup("Baseline & symptom details") { RecoveryFields(observation: $draft.recovery) }
+            }
+        }
+        .padding(.horizontal, 12).padding(.vertical, 8)
+        .frame(minHeight: 76)
+        .background(draft.done ? Aurora.recovery.opacity(0.14) : Aurora.cardRaised, in: RoundedRectangle(cornerRadius: Aurora.radiusMd, style: .continuous))
+        .animation(Aurora.fast, value: draft.done)
+        .animation(Aurora.base, value: draft.isPR)
+    }
+
+    private var row: some View {
         HStack(spacing: 8) {
-            Text("\(number)").font(.system(size: 17, weight: .semibold)).foregroundStyle(Aurora.textMuted).frame(width: 22)
+            VStack(spacing: 0) {
+                Text("\(number)").font(.system(size: 17, weight: .semibold))
+                if let side = draft.recovery?.side, side == "L" || side == "R" { Text(side).font(.system(size: 12, weight: .bold)) }
+            }
+            .foregroundStyle(Aurora.textMuted).frame(width: 22)
             field($draft.weight, caption: draft.lastWeight.map { "was \(TrainStore.format($0)) \(unit)" } ?? unit, keyboard: .decimalPad, label: "Weight for set \(number)")
-            field($draft.reps, caption: draft.lastReps.map { "was \($0)" } ?? "reps", keyboard: .numberPad, label: "Reps for set \(number)")
+            field($draft.reps, caption: draft.lastReps.map { "was \($0)" } ?? (quantityUnit ?? "reps"), keyboard: .numberPad, label: "\((quantityUnit ?? "reps").capitalized) for set \(number)")
             if draft.isPR {
                 Text("PR").font(.system(size: 12, weight: .bold)).tracking(0.7)
                     .foregroundStyle(Aurora.nutrition)
@@ -233,11 +270,6 @@ struct SetRowView: View {
             }
             .accessibilityLabel(draft.done ? "Mark set \(number) not done" : "Mark set \(number) done")
         }
-        .padding(.horizontal, 12).padding(.vertical, 8)
-        .frame(minHeight: 76)
-        .background(draft.done ? Aurora.recovery.opacity(0.14) : Aurora.cardRaised, in: RoundedRectangle(cornerRadius: Aurora.radiusMd, style: .continuous))
-        .animation(Aurora.fast, value: draft.done)
-        .animation(Aurora.base, value: draft.isPR)
     }
 
     private func field(_ text: Binding<String>, caption: String, keyboard: UIKeyboardType, label: String) -> some View {

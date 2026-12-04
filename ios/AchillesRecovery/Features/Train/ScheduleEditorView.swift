@@ -14,6 +14,7 @@ struct ScheduleEditorView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
+            WeeklyProgramCard()
             VStack(alignment: .leading, spacing: 2) {
                 Text("Weekly schedule").font(.system(size: 22, weight: .semibold))
                 Text("Reminders arrive at the time you set.").font(.system(size: 13)).foregroundStyle(Aurora.textMuted)
@@ -30,7 +31,7 @@ struct ScheduleEditorView: View {
     private func summary(_ item: ScheduleItem) -> String {
         let parts = item.entries.map { e -> String in
             let name = train.exercises.first(where: { $0.id == e.exerciseId })?.name ?? "Exercise"
-            return e.plan.map { "\(name) \($0.sets)×\($0.reps)" } ?? name
+            return e.plan.map { "\(name) \($0.summary)" } ?? name
         }
         return parts.isEmpty ? "No exercises yet" : parts.joined(separator: " · ")
     }
@@ -56,7 +57,7 @@ struct ScheduleEditorView: View {
                 Button { target = EditTarget(weekday: weekday, item: item) } label: {
                     HStack {
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(item.title).font(.system(size: 17, weight: .semibold)).foregroundStyle(Aurora.text)
+                            Text(item.title).font(.system(size: 17, weight: .semibold)).foregroundStyle(Aurora.text).multilineTextAlignment(.leading)
                             Text(summary(item)).font(.system(size: 13)).foregroundStyle(Aurora.textMuted).lineLimit(2).multilineTextAlignment(.leading)
                         }
                         Spacer()
@@ -90,6 +91,7 @@ struct ScheduleItemSheet: View {
     var item: ScheduleItem?
 
     @State private var title = ""
+    @State private var selectedDay = 1
     @State private var remind = true
     @State private var time = Calendar.current.date(from: DateComponents(hour: 18, minute: 30)) ?? Date()
     @State private var plan: [PlanEntry] = []
@@ -99,6 +101,9 @@ struct ScheduleItemSheet: View {
         NavigationStack {
             Form {
                 Section("Session") {
+                    Picker("Day", selection: $selectedDay) {
+                        ForEach(0..<7) { Text(dayNames[$0]).tag($0) }
+                    }
                     TextField("Title, for example Lower body", text: $title)
                     Toggle("Remind me", isOn: $remind)
                     if remind { DatePicker("Time", selection: $time, displayedComponents: .hourAndMinute) }
@@ -109,7 +114,15 @@ struct ScheduleItemSheet: View {
                             Text(train.exercises.first(where: { $0.id == entry.exerciseId })?.name ?? "Unknown exercise")
                                 .font(.headline)
                             Stepper("Sets: \(entry.sets)", value: $entry.sets, in: 1...10)
-                            Stepper("Reps: \(entry.reps)", value: $entry.reps, in: 1...60)
+                            Stepper("Target (\(entry.quantityUnit ?? "reps")): \(entry.reps)", value: $entry.reps, in: 1...300)
+                                .onChange(of: entry.reps) { _, reps in
+                                    if let upper = entry.maxReps, upper < reps { entry.maxReps = reps }
+                                }
+                            if entry.maxReps != nil {
+                                Stepper("Upper target: \(entry.maxReps ?? entry.reps)", value: Binding(
+                                    get: { max(entry.maxReps ?? entry.reps, entry.reps) }, set: { entry.maxReps = $0 }), in: entry.reps...300)
+                            }
+                            if let notes = entry.notes, !notes.isEmpty { Text(notes).font(.footnote) }
                         }
                         .padding(.vertical, 4)
                     }
@@ -155,6 +168,7 @@ struct ScheduleItemSheet: View {
         }
         .preferredColorScheme(.dark)
         .onAppear {
+            selectedDay = weekday
             guard let item else { return }
             title = item.title
             plan = item.entries.map { $0.plan ?? PlanEntry(exerciseId: $0.exerciseId, sets: 3, reps: 10) }
@@ -171,7 +185,7 @@ struct ScheduleItemSheet: View {
         let c = Calendar.current.dateComponents([.hour, .minute], from: time)
         let reminder = remind ? String(format: "%02d:%02d:00", c.hour ?? 18, c.minute ?? 30) : nil
         Task {
-            await train.saveScheduleItem(id: item?.id, weekday: weekday, title: title.trimmingCharacters(in: .whitespaces), plan: plan, reminderTime: reminder)
+            await train.saveScheduleItem(id: item?.id, weekday: selectedDay, title: title.trimmingCharacters(in: .whitespaces), plan: plan, reminderTime: reminder)
             dismiss()
         }
     }

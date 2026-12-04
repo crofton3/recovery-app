@@ -36,13 +36,14 @@ struct RunRecord: Codable, Identifiable, Equatable {
         let runs = segments.filter { $0.kind == .run }
         let runM = runs.reduce(0) { $0 + $1.meters }
         let total = segments.reduce(0) { $0 + $1.meters }
-        let fullRuns = runs.filter { $0.meters >= plan.runMeters - 0.5 }.count
+        // Planned run intervals covered in full, including one a distance cap made shorter.
+        let fullRuns = zip(plan.intervals, segments).filter { $0.kind == .run && $1.meters >= $0.meters - 0.5 }.count
         return RunRecord(
             id: UUID().uuidString.lowercased(), date: Day.string(startedAt), startedAt: ISO8601DateFormatter().string(from: startedAt),
             durationS: Int(elapsed.rounded()), distanceM: total, runM: runM, walkM: total - runM,
             runS: Int(runs.reduce(0) { $0 + $1.seconds }.rounded()),
-            planRunM: plan.runMeters, planWalkM: plan.walkMeters, planRounds: plan.rounds,
-            roundsDone: min(fullRuns, plan.rounds), pain: nil, notes: nil,
+            planRunM: plan.runMeters, planWalkM: plan.walkMeters, planRounds: plan.roundCount,
+            roundsDone: fullRuns, pain: nil, notes: nil,
             segments: segments, route: thin(route), source: .gps)
     }
 

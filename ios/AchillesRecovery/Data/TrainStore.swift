@@ -14,6 +14,7 @@ final class TrainStore {
         var lastWeight: Double?
         var lastReps: Int?
         var isPR = false
+        var recovery: RecoveryObservation?
     }
 
     struct ExerciseBlock: Codable, Identifiable {
@@ -116,6 +117,7 @@ final class TrainStore {
                 restored.done = row.done
                 restored.weight = Self.format(row.weight)
                 restored.reps = row.reps.map(String.init) ?? ""
+                restored.recovery = row.recovery
             }
             return restored
         }
@@ -219,6 +221,7 @@ final class TrainStore {
         finishing = true
         defer { finishing = false }
         do {
+            try await saveObservations()
             try await API.patch("workout_sessions", id: session.id, SessionComplete(completedAt: ISO8601DateFormatter().string(from: Date())))
             let done = blocks.reduce(0) { $0 + $1.sets.filter(\.done).count }
             self.session = nil
@@ -234,7 +237,8 @@ final class TrainStore {
     func addSet(to exerciseId: String) {
         guard let bi = blocks.firstIndex(where: { $0.id == exerciseId }) else { return }
         let last = blocks[bi].sets.last
-        blocks[bi].sets.append(SetDraft(weight: last?.weight ?? "", reps: last?.reps ?? "", done: false))
+        let observation = Self.observation(for: blocks[bi].plan, index: blocks[bi].sets.count)
+        blocks[bi].sets.append(SetDraft(weight: last?.weight ?? "", reps: last?.reps ?? "", done: false, recovery: observation))
         publishWorkout()
     }
 
@@ -254,11 +258,12 @@ final class TrainStore {
         defer { savingSets.remove(setId) }
         do {
             if let sid = s.serverId {
-                try await API.patch("workout_sets", id: sid, SetUpdate(weight: weight, reps: reps, done: newDone))
+                try await API.patch("workout_sets", id: sid, SetUpdate(weight: weight, reps: reps, done: newDone, recovery: s.recovery))
             } else {
                 // Use the draft ID as the row ID so even a retry after a lost response writes the same set.
                 let sid = setId.uuidString.lowercased()
-                let row = NewSet(id: sid, sessionId: session.id, exerciseId: exerciseId, setNo: si + 1, weight: weight, reps: reps, done: newDone)
+                let row = NewSet(id: sid, sessionId: session.id, exerciseId: exerciseId, setNo: si + 1,
+                                 weight: weight, reps: reps, done: newDone, recovery: s.recovery)
                 try await API.upsert("workout_sets", row, onConflict: "id")
                 s.serverId = sid
             }
@@ -327,11 +332,13 @@ final class TrainStore {
             }
             Self.restoreRecords(in: &drafts, priorBest: best)
         } else {
-            for i in 0..<(plan?.sets ?? max(last.count, 3)) {
+            let perSide = WeeklyProgram.exercise(plan?.programKey)?.perSide == true
+            for i in 0..<(plan.map { $0.sets * (perSide ? 2 : 1) } ?? max(last.count, 3)) {
                 let exact = last.indices.contains(i) ? last[i] : nil
                 let source = exact ?? last.last
                 let reps = plan.map { String($0.reps) } ?? source?.reps.map(String.init) ?? ""
-                drafts.append(SetDraft(weight: Self.format(source?.weight), reps: reps, done: false, lastWeight: exact?.weight, lastReps: exact?.reps))
+                drafts.append(SetDraft(weight: plan?.programKey == nil ? Self.format(source?.weight) : "", reps: reps, done: false,
+                                       lastWeight: exact?.weight, lastReps: exact?.reps, recovery: Self.observation(for: plan, index: i)))
             }
         }
         return ExerciseBlock(exercise: ex, sets: drafts, priorBest: best, plan: plan)
@@ -339,7 +346,7 @@ final class TrainStore {
 
     private static func draft(from row: WorkoutSet, last: WorkoutSet? = nil) -> SetDraft {
         SetDraft(serverId: row.id, weight: format(row.weight), reps: row.reps.map(String.init) ?? "", done: row.done,
-                 lastWeight: last?.weight, lastReps: last?.reps)
+                 lastWeight: last?.weight, lastReps: last?.reps, recovery: row.recovery)
     }
 
     private static func restoreRecords(in drafts: inout [SetDraft], priorBest: Double) {

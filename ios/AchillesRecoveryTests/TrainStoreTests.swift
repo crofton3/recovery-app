@@ -137,3 +137,47 @@ struct TrainStoreTests {
         #expect(change.up == true)
     }
 }
+
+/// Lives in the same serialized suite because it shares the demo data.
+extension TrainStoreTests {
+    @Test func weeklyProgramImportsOnceAndKeepsObservations() async throws {
+        defer { UserDefaults.standard.removeObject(forKey: "demoMode") }
+        let store = TrainStore()
+        let ids = WeeklyProgram.days.map { WeeklyProgram.scheduleId(weekday: $0.weekday) }
+
+        #expect(await store.installWeeklyProgram() == 7)
+        #expect(store.weekSchedule.filter { ids.contains($0.id) }.count == 7)
+
+        // Edits survive a second import, and nothing is duplicated.
+        let mondayId = WeeklyProgram.scheduleId(weekday: 1)
+        let monday = try #require(store.weekSchedule.first { $0.id == mondayId })
+        await store.saveScheduleItem(id: mondayId, weekday: 3, title: "Moved", plan: try #require(monday.plan), reminderTime: nil)
+        #expect(await store.installWeeklyProgram() == 0)
+        let moved = try #require(store.weekSchedule.first { $0.id == mondayId })
+        #expect(moved.weekday == 3 && moved.title == "Moved")
+
+        // Loads start blank, and one-sided work gets alternating left and right sets.
+        let friday = try #require(store.weekSchedule.first { $0.id == WeeklyProgram.scheduleId(weekday: 5) })
+        await store.startSession(from: nil)
+        await store.finish()
+        store.session = nil
+        await store.startSession(from: friday)
+        let calf = try #require(store.blocks.first { $0.plan?.programKey == "calf-endurance" })
+        #expect(calf.sets.count == 6)
+        #expect(calf.sets.map { $0.recovery?.side } == ["L", "R", "L", "R", "L", "R"])
+        #expect(store.blocks.flatMap(\.sets).allSatisfy { $0.weight.isEmpty })
+
+        // Details typed after checking a set off are still saved by Finish.
+        await store.toggleDone(exerciseId: calf.id, setId: calf.sets[0].id)
+        let bi = try #require(store.blocks.firstIndex { $0.id == calf.id })
+        store.blocks[bi].sets[0].recovery?.rir = 3
+        let savedId = try #require(store.blocks[bi].sets[0].serverId)
+        await store.finish()
+        #expect(store.errorMessage == nil)
+        let rows: [WorkoutSet] = try await API.get("workout_sets", query: ["id": "eq.\(savedId)"])
+        #expect(rows.first?.recovery?.rir == 3)
+        #expect(rows.first?.recovery?.programKey == "calf-endurance")
+
+        for id in ids { await store.deleteScheduleItem(id) }
+    }
+}

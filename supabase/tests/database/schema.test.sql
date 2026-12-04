@@ -1,7 +1,7 @@
 -- Run with `supabase test db` after `supabase db start`. CI runs this on every PR.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(14);
 
 -- Every table the app uses exists.
 select has_table('public', t, t || ' exists')
@@ -15,6 +15,10 @@ select is(
   '''[]''::jsonb',
   'schedule_items.plan defaults to an empty list'
 );
+
+select col_type_is('public', 'workout_sets', 'recovery', 'jsonb', 'workout_sets.recovery holds set observations');
+
+select col_type_is('public', 'user_settings', 'program_notes', 'text', 'user_settings.program_notes holds the personal plan');
 
 select has_table('public', 'runs', 'runs exists');
 select col_not_null('public', 'runs', 'route', 'runs.route is not null');

@@ -10,6 +10,8 @@ struct UserSettings: Codable {
     var proteinTarget: Int?
     var waterTargetOz: Int?
     var injuredSide: String?
+    /// Personal progression plan, kept in the database rather than in the app.
+    var programNotes: String?
 }
 
 struct DailyLog: Codable, Identifiable {
@@ -46,6 +48,16 @@ struct PlanEntry: Codable, Hashable {
     var exerciseId: String
     var sets: Int
     var reps: Int
+    var maxReps: Int?
+    /// reps, seconds, or yards; independent of the exercise's load unit.
+    var quantityUnit: String?
+    var programKey: String?
+    var notes: String?
+
+    var summary: String {
+        let range = maxReps.map { "\(reps)–\($0)" } ?? String(reps)
+        return "\(sets) × \(range) \(quantityUnit ?? "reps")"
+    }
 }
 
 struct ScheduleItem: Codable, Identifiable {
@@ -105,6 +117,7 @@ struct WorkoutSet: Codable, Identifiable {
     var reps: Int?
     var done: Bool
     var createdAt: String?
+    var recovery: RecoveryObservation?
 }
 
 struct NewSet: Encodable {
@@ -115,12 +128,14 @@ struct NewSet: Encodable {
     var weight: Double?
     var reps: Int?
     var done: Bool
+    var recovery: RecoveryObservation?
 }
 
 struct SetUpdate: Encodable {
     var weight: Double?
     var reps: Int?
     var done: Bool
+    var recovery: RecoveryObservation?
 }
 
 /// Always sends reminderTime (null clears it).
