@@ -25,6 +25,7 @@ struct FuelView: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .refreshable { await fuel.load() }
+                .statusBarScrim()
             }
             .foregroundStyle(Aurora.text)
             .toolbar(.hidden, for: .navigationBar)
@@ -42,9 +43,11 @@ struct FuelView: View {
         HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Manual entry, no barcode needed").font(.system(size: 13)).foregroundStyle(Aurora.textMuted)
+                    .lineLimit(1).minimumScaleFactor(0.8)
                 Text("Fuel").font(.system(size: 28, weight: .bold))
             }
-            Spacer()
+            .layoutPriority(1)
+            Spacer(minLength: 4)
             HStack(spacing: 4) {
                 dayButton("chevron.left", label: "Previous day", enabled: true) { Task { await fuel.shift(days: -1) } }
                 Text(fuel.isToday ? "Today" : fuel.date.formatted(.dateTime.month(.abbreviated).day()))
@@ -111,7 +114,7 @@ private struct TotalsCard: View {
             ], size: 150, stroke: 16, gap: 5) { EmptyView() }
             .frame(maxWidth: .infinity)
             HStack(spacing: 24) {
-                legend("Calories", "\(t.calories)", of: "\(fuel.calorieTarget) kcal", opacity: 1)
+                legend("Calories", t.calories.formatted(), of: "\(fuel.calorieTarget.formatted()) kcal", opacity: 1)
                 legend("Protein", "\(t.protein) g", of: "\(fuel.proteinTarget) g", opacity: 0.55)
             }
             if t.usesEndOfDay {

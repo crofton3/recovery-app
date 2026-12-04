@@ -15,23 +15,20 @@ struct WorkoutLiveActivity: Widget {
             let state = context.state
             let startedAt = context.attributes.startedAt
             return DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) {
-                    HStack(spacing: 8) {
-                        StatusBead(tint: Aurora.recovery)
-                        Text(context.attributes.title).statusLabel(Aurora.recovery)
-                    }
-                    .lineLimit(1)
-                    .padding(.leading, 4)
-                }
-                DynamicIslandExpandedRegion(.trailing) {
-                    WorkoutClock(startedAt: startedAt)
-                        .font(.system(size: 22, weight: .semibold))
-                        .multilineTextAlignment(.trailing)
-                        .frame(maxWidth: 84, alignment: .trailing)
-                        .padding(.trailing, 4)
-                }
+                // Name and clock share a row under the camera: the space beside it is too narrow for most names,
+                // and moving only the name down would leave the clock stranded above it.
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 8) {
+                            StatusBead(tint: Aurora.recovery)
+                            Text(context.attributes.title).statusLabel(Aurora.recovery)
+                                .lineLimit(1).minimumScaleFactor(0.8)
+                            Spacer(minLength: 8)
+                            WorkoutClock(startedAt: startedAt)
+                                .font(.system(size: 22, weight: .semibold))
+                                .multilineTextAlignment(.trailing)
+                                .frame(maxWidth: 84, alignment: .trailing)
+                        }
                         HStack(spacing: 12) {
                             WorkoutNow(state: state, nameSize: 22, showLast: false)
                             Spacer(minLength: 8)
@@ -39,7 +36,9 @@ struct WorkoutLiveActivity: Widget {
                         }
                         WorkoutProgress(state: state)
                     }
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, 10)
+                    // Keeps the glow under the beads clear of the rounded corner.
+                    .padding(.bottom, 4)
                 }
             } compactLeading: {
                 HStack(spacing: 5) {
@@ -148,31 +147,50 @@ struct CompleteSetButton: View {
 }
 
 /// One glass bead per set, grouped by exercise. Gold beads are PRs, the outlined bead is the set you are on.
+/// Long workouts shrink the beads, then fall back to a bar, so nothing runs off the card.
 struct WorkoutProgress: View {
     var state: WorkoutActivityAttributes.ContentState
+    var showExercise = false
 
     var body: some View {
         HStack(spacing: 12) {
-            if state.totalSets > 45 {
-                ZStack(alignment: .leading) {
-                    Groove(shape: Capsule(), tint: Aurora.recovery)
-                    GeometryReader { geo in
-                        Glossy(shape: Capsule(), tint: Aurora.recovery).frame(width: max(geo.size.width * state.progress, 12))
-                    }
-                }
-                .frame(height: 12)
-            } else {
-                beads
-                Spacer(minLength: 0)
+            ViewThatFits(in: .horizontal) {
+                beads(size: 13)
+                beads(size: 9)
+                beads(size: 6)
+                bar
             }
-            Text("\(state.doneSets) of \(state.totalSets) sets").font(.system(size: 13)).monospacedDigit().foregroundStyle(Glass.muted).fixedSize()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(label).font(.system(size: 13)).monospacedDigit().foregroundStyle(Glass.muted).fixedSize()
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(state.doneSets) of \(state.totalSets) sets done")
+        .accessibilityLabel(spokenLabel)
     }
 
-    private var beads: some View {
-        let size: CGFloat = state.totalSets <= 18 ? 13 : (state.totalSets <= 30 ? 9 : 6)
+    private var hasExercise: Bool { showExercise && state.exerciseCount > 0 && !state.exerciseName.isEmpty }
+
+    private var label: String {
+        hasExercise
+            ? "Exercise \(state.exerciseNumber)/\(state.exerciseCount) · \(state.doneSets)/\(state.totalSets) sets"
+            : "\(state.doneSets) of \(state.totalSets) sets"
+    }
+
+    private var spokenLabel: String {
+        let sets = "\(state.doneSets) of \(state.totalSets) sets done"
+        return hasExercise ? "Exercise \(state.exerciseNumber) of \(state.exerciseCount), \(sets)" : sets
+    }
+
+    private var bar: some View {
+        ZStack(alignment: .leading) {
+            Groove(shape: Capsule(), tint: Aurora.recovery)
+            GeometryReader { geo in
+                Glossy(shape: Capsule(), tint: Aurora.recovery).frame(width: max(geo.size.width * state.progress, 12))
+            }
+        }
+        .frame(height: 12)
+    }
+
+    private func beads(size: CGFloat) -> some View {
         let current = Self.currentIndex(state.marks)
         return HStack(spacing: size * 0.75) {
             ForEach(Array(state.marks.enumerated()), id: \.offset) { row, sets in
@@ -217,25 +235,19 @@ struct WorkoutLockScreenView: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 StatusBead(tint: Aurora.recovery)
-                Text(title).statusLabel(Aurora.recovery).lineLimit(1)
-                if state.exerciseCount > 0 && !state.exerciseName.isEmpty {
-                    Text("Exercise \(state.exerciseNumber) of \(state.exerciseCount)").font(.system(size: 13)).lineLimit(1).fixedSize()
-                }
+                Text(title).statusLabel(Aurora.recovery).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer(minLength: 8)
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    WorkoutClock(startedAt: startedAt)
-                        .font(.system(size: 22, weight: .semibold))
-                        .multilineTextAlignment(.trailing)
-                        .frame(maxWidth: 84, alignment: .trailing)
-                    Text("elapsed").font(.system(size: 13)).foregroundStyle(Glass.muted).fixedSize()
-                }
+                WorkoutClock(startedAt: startedAt)
+                    .font(.system(size: 22, weight: .semibold))
+                    .multilineTextAlignment(.trailing)
+                    .frame(maxWidth: 80, alignment: .trailing)
             }
             HStack(alignment: .center, spacing: 12) {
                 WorkoutNow(state: state)
                 Spacer(minLength: 8)
                 CompleteSetButton(sessionId: sessionId, state: state)
             }
-            WorkoutProgress(state: state)
+            WorkoutProgress(state: state, showExercise: true)
         }
         .foregroundStyle(Aurora.text)
     }

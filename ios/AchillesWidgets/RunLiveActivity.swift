@@ -14,19 +14,18 @@ struct RunLiveActivity: Widget {
             let state = context.state
             let tint = state.phase == .locating ? Aurora.nutrition : state.kind.activityTint
             return DynamicIsland {
-                DynamicIslandExpandedRegion(.leading) {
-                    RunStatus(plan: plan, state: state).padding(.leading, 4)
-                }
-                DynamicIslandExpandedRegion(.trailing) {
-                    RunClock(state: state)
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(Aurora.text)
-                        .multilineTextAlignment(.trailing)
-                        .frame(maxWidth: 84, alignment: .trailing)
-                        .padding(.trailing, 4)
-                }
+                // Status and clock share a row under the camera, so they line up however long the status is.
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 8) {
+                            RunStatus(plan: plan, state: state)
+                            Spacer(minLength: 8)
+                            RunClock(state: state)
+                                .font(.system(size: 22, weight: .semibold))
+                                .foregroundStyle(Aurora.text)
+                                .multilineTextAlignment(.trailing)
+                                .frame(maxWidth: 84, alignment: .trailing)
+                        }
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
                             RunHero(state: state, size: 44)
                             Spacer(minLength: 8)
@@ -35,7 +34,7 @@ struct RunLiveActivity: Widget {
                         }
                         PlanRailView(segments: state.rail(plan: plan), height: 10)
                     }
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, 10)
                 }
             } compactLeading: {
                 HStack(spacing: 5) {
@@ -173,9 +172,12 @@ struct RunLockScreenView: View {
             HStack(alignment: .bottom, spacing: 12) {
                 RunHero(state: state)
                 Spacer(minLength: 8)
-                HStack(alignment: .top, spacing: 18) {
+                HStack(alignment: .top, spacing: 12) {
                     stat("Time") {
-                        RunClock(state: state).frame(maxWidth: 78, alignment: .leading)
+                        // A live timer asks for far more room than it draws. Size the column from a placeholder
+                        // and let the timer lay out wider, so it stays as large as the distance beside it.
+                        Text(clockPlaceholder).monospacedDigit().hidden()
+                            .overlay(alignment: .leading) { RunClock(state: state).frame(width: 160, alignment: .leading) }
                     }
                     stat("Distance") {
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
@@ -190,9 +192,14 @@ struct RunLockScreenView: View {
         }
     }
 
+    private var clockPlaceholder: String {
+        let seconds = state.timerStart.map { Date.now.timeIntervalSince($0) } ?? 0
+        return seconds < 3600 ? "00:00" : "0:00:00"
+    }
+
     private func stat<Value: View>(_ label: String, @ViewBuilder value: () -> Value) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).statusLabel(Glass.muted)
+            Text(label).statusLabel(Glass.muted).fixedSize()
             value().font(.system(size: 24, weight: .semibold))
         }
         .accessibilityElement(children: .combine)

@@ -53,6 +53,11 @@ struct AuroraCard: ViewModifier {
 extension View {
     func auroraCard() -> some View { modifier(AuroraCard()) }
 
+    /// Keeps scrolled content from running under the clock and Dynamic Island.
+    func statusBarScrim() -> some View {
+        overlay(alignment: .top) { Color.clear.frame(height: 0).background(Aurora.bg) }
+    }
+
     /// Uppercase metric label.
     func caption() -> some View {
         font(.system(size: 12, weight: .semibold)).tracking(0.7).textCase(.uppercase).foregroundStyle(Aurora.textMuted)
