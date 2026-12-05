@@ -1,6 +1,6 @@
 # Plan: Apple Watch app
 
-Status: proposal · December 2026 · Depends on: [Apple Health integration](apple-health-integration.md), phase 1
+Status: built, not yet run on a real Watch · December 2026 · Depends on: [Apple Health integration](apple-health-integration.md), phase 1
 
 ## Goal
 
@@ -85,6 +85,14 @@ Watch app ── HealthKit (on watch): HR, workouts, sleep
 ### Notifications
 
 The existing local notifications (`NotificationPlanner`) already show on the watch. Add categories with actions: `WORKOUT` → "Start" (opens screen 3) and `CHECKIN` → "Log" (opens screen 2). Write a custom long-look notification for the check-in with a quick 0–10 picker.
+
+## What was built
+
+Phases 0 to 5 are written. Two things from the plan were left out, and a few things differ:
+
+- **Left out:** mirroring a Watch run to the phone's Live Activity (`startMirroringToCompanionDevice`), and the actionable notification categories and long-look notification. Watch-opening notification actions need Watch-local notifications, which is a bigger change.
+- **Differs:** no model split was needed, because the model files only import Foundation. `RunRecord` moved to its own file so the Watch can use it. Runs and lifts from the Watch are deduplicated by who wrote them (the Watch's bundle ID starts with the phone's) and by run ID, not by metadata on the workout. Watch runs are distance-based (miles), like the phone, not time-based like the mockup.
+- **Config:** `APP_BUNDLE_ID` replaces `PRODUCT_BUNDLE_IDENTIFIER` in `Local.xcconfig`, so the Watch app, widgets and App Group are named from one value.
 
 ## Order of work
 

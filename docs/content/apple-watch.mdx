@@ -1,0 +1,72 @@
+import { Steps, Callout } from 'nextra/components'
+
+# Apple Watch
+
+A small Watch app for the few things that are better on the wrist than on the phone. It works the same whether the recovery numbers come from WHOOP or from the Watch itself: it shows whichever source you chose under Recovery source (see [Apple Health](/apple-health)).
+
+<Callout type="warning">
+  The Watch app is new and has not yet been run on a real Watch. Expect rough edges, and check the manual list at the bottom of this page.
+</Callout>
+
+## What it does
+
+| Screen | What you do |
+|---|---|
+| Today | See Recovery or Readiness, Strain or Load, Sleep, and your rehab phase and day. |
+| Check-in | Turn the crown to pick pain (0 to 10), then swelling (0 to 3), and tap **Log**. |
+| Workout | See the next exercise, turn the crown to set weight or reps, tap **Done set**. A rest timer taps your wrist when it ends. |
+| Run/Walk | Run and walk intervals with a different tap for each change, plus heart rate and pace. It does not need the phone. |
+| Water | Tap **+8** or **+16** oz. |
+| Milestone | See your phase and the next milestone. |
+
+Complications: Readiness (circular and inline), phase and day (rectangular), water (corner and circular), and a Smart Stack card for today's workout, which switches to the check-in from 7 PM until you log it.
+
+Food, schedule editing, the PT log, trends and settings stay on the iPhone.
+
+## Set it up
+
+<Steps>
+
+### Use APP_BUNDLE_ID in Local.xcconfig
+
+The Watch app, its widgets and the App Group are named from one value. In `ios/Local.xcconfig`, rename `PRODUCT_BUNDLE_IDENTIFIER` to `APP_BUNDLE_ID` (the example file shows it). The Watch app becomes `<id>.watchkitapp` and the App Group `group.<id>`.
+
+### Regenerate the project
+
+```bash
+cd ios
+xcodegen generate
+```
+
+### Build to your iPhone
+
+Pick the **AchillesRecovery** scheme and your iPhone. The Watch app installs on the paired Watch from the Watch app on your phone (My Watch, then Achilles). In Xcode, turn on the **HealthKit** and **App Groups** capabilities for the Watch app and the widget extension if it asks.
+
+</Steps>
+
+A free Apple ID works, but apps expire after 7 days and the Watch app has to be installed again each time. The paid developer program avoids that.
+
+## How it stays in sync
+
+The iPhone app is the source of truth. After anything changes, it sends the Watch a small summary of today. What you log on the Watch is applied on the Watch at once, then queued and sent to the phone, which saves it to your database and sends back a fresh summary. If the phone is out of range, the queue waits and delivers later. Every item has its own ID, so a delivery that happens twice is saved once.
+
+## Runs and Health
+
+A run recorded on the Watch is saved to Health by the Watch, with heart rate, distance and route. The phone saves the same run to your database (so it shows in Run and Train) but does not write a second copy to Health. The same goes for a lift started from the Watch.
+
+After a run, the Watch asks how the Achilles felt (0 to 10).
+
+## Not built yet
+
+- **Showing a Watch run on the phone's Live Activity.** The phone shows a run only once it is saved.
+- **Opening the Watch to a screen from a notification.** The reminders still reach the Watch, but their buttons open the phone.
+- **Smart Stack timing.** The workout card shows all day. Only the 7 PM check-in switch is timed.
+- **Calling the database straight from the Watch** when the phone is away. Logs wait for the phone instead.
+
+## Check these on a real Watch
+
+- A run with the phone left at home, then open the phone and confirm it appears in Run.
+- A check-in with the phone out of range, which should show on the Watch at once and sync when you are back.
+- The complications update after the morning score.
+- A lift started on the Watch finishes and shows in Train, and Health has one strength workout, not two.
+- Switch Recovery source between WHOOP and Apple Health on the phone and confirm the Watch labels change.

@@ -1,5 +1,8 @@
 // Defaults. Put your own values in Local.xcconfig (gitignored) so they never get committed.
-PRODUCT_BUNDLE_IDENTIFIER = com.example.AchillesRecovery
+// The Watch app, its widgets and the App Group are all named from APP_BUNDLE_ID, so set that one (not PRODUCT_BUNDLE_IDENTIFIER).
+APP_BUNDLE_ID = com.example.AchillesRecovery
+PRODUCT_BUNDLE_IDENTIFIER = $(APP_BUNDLE_ID)
+APP_GROUP_ID = group.$(APP_BUNDLE_ID)
 DEVELOPMENT_TEAM =
 
 #include? "Local.xcconfig"
