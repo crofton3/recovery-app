@@ -6,10 +6,18 @@ protocol HealthSource {
     var isAvailable: Bool { get }
     func requestAuthorization() async throws
     func samples(from: Date, to: Date) async throws -> HealthSamples
-    /// The earliest start among workouts added since the last `commit`, so older backfilled ones get rescored.
-    func newWorkouts() async throws -> (earliest: Date?, commit: () -> Void)
+    /// Workouts added or deleted since the last `commit`, so older days get rescored.
+    func workoutChanges() async throws -> WorkoutChanges
     /// Calls `onChange` when new data arrives, including while the app is in the background.
     func observe(_ onChange: @escaping () async -> Void)
+}
+
+struct WorkoutChanges {
+    /// The earliest start among the added workouts.
+    var earliestAdded: Date?
+    /// Whether any were deleted. Health doesn't say from which day.
+    var deleted = false
+    var commit: () -> Void = {}
 }
 
 /// The real HealthKit, or stand-ins that do nothing in demo mode.
@@ -22,7 +30,7 @@ struct EmptyHealth: HealthSource, HealthSink {
     var isAvailable: Bool { true }
     func requestAuthorization() async throws {}
     func samples(from: Date, to: Date) async throws -> HealthSamples { HealthSamples() }
-    func newWorkouts() async throws -> (earliest: Date?, commit: () -> Void) { (nil, {}) }
+    func workoutChanges() async throws -> WorkoutChanges { WorkoutChanges() }
     func observe(_ onChange: @escaping () async -> Void) {}
     func save(_ quantities: [HealthQuantity]) async throws {}
     func delete(ids: [String], kinds: Set<HealthQuantity.Kind>) async throws {}
@@ -93,9 +101,11 @@ final class HealthSync {
     private func run(days: Int, now: Date) async throws -> Int {
         let calendar = Calendar.current
         let today = calendar.startOfDay(for: now)
-        let changes = try await source.newWorkouts()
+        let changes = try await source.workoutChanges()
         var span = max(days, 1)
-        if let earliest = changes.earliest {
+        // A deleted workout could be from any day, so the whole history is rescored.
+        if changes.deleted { span = max(span, Self.backfillDays) }
+        if let earliest = changes.earliestAdded {
             let back = calendar.dateComponents([.day], from: calendar.startOfDay(for: earliest), to: today).day ?? 0
             span = max(span, min(back + 1, Self.backfillDays))
         }

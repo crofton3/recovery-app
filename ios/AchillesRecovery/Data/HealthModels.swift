@@ -43,6 +43,35 @@ struct HealthDaily: Codable, Equatable {
     }
 }
 
+extension HealthDaily {
+    /// Every metric is sent, missing ones as null. The upsert merges, so a column left out would keep its old value.
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(date, forKey: .date)
+        try c.encode(readiness, forKey: .readiness)
+        try c.encode(baselineNights, forKey: .baselineNights)
+        try c.encode(hrvSdnn, forKey: .hrvSdnn)
+        try c.encode(rhr, forKey: .rhr)
+        try c.encode(sleepHours, forKey: .sleepHours)
+        try c.encode(sleepNeedHours, forKey: .sleepNeedHours)
+        try c.encode(sleepDeepHours, forKey: .sleepDeepHours)
+        try c.encode(sleepRemHours, forKey: .sleepRemHours)
+        try c.encode(load, forKey: .load)
+        try c.encode(activeKcal, forKey: .activeKcal)
+        try c.encode(exerciseMin, forKey: .exerciseMin)
+        try c.encode(steps, forKey: .steps)
+        try c.encode(walkingAsymmetry, forKey: .walkingAsymmetry)
+        try c.encode(walkingSpeed, forKey: .walkingSpeed)
+        try c.encode(walkingStepLength, forKey: .walkingStepLength)
+        try c.encode(walkingDoubleSupport, forKey: .walkingDoubleSupport)
+        try c.encode(vo2max, forKey: .vo2max)
+        try c.encode(bodyMassLb, forKey: .bodyMassLb)
+        // This column doesn't take null.
+        try c.encode(workouts ?? [], forKey: .workouts)
+        try c.encodeIfPresent(syncedAt, forKey: .syncedAt)
+    }
+}
+
 /// Which source the Today rings and Trends follow.
 enum RecoverySource: String, CaseIterable, Identifiable {
     case whoop

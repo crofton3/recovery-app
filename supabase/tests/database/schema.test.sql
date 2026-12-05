@@ -1,7 +1,7 @@
 -- Run with `supabase test db` after `supabase db start`. CI runs this on every PR.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(21);
 
 -- Every table the app uses exists.
 select has_table('public', t, t || ' exists')
@@ -60,6 +60,12 @@ select results_eq(
   $$ values ('whoop', 60::numeric, 12::numeric, 70::numeric, null::numeric, null::numeric),
             ('apple_health', 55::numeric, 9::numeric, null::numeric, 45::numeric, 75::numeric) $$,
   'recovery_daily has one row per source and keeps the HRV measures apart'
+);
+insert into public.health_daily (date, load) values ('2000-01-02', 5);
+select is(
+  (select sleep_performance from public.recovery_daily where date = '2000-01-02'),
+  null::numeric,
+  'recovery_daily leaves sleep performance empty when no sleep was measured'
 );
 select ok(
   (select reloptions @> array['security_invoker=true'] from pg_class where oid = 'public.recovery_daily'::regclass),

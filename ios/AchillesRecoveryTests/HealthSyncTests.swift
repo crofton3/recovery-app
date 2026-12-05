@@ -6,6 +6,7 @@ private final class FakeSource: HealthSource {
     var isAvailable = true
     var data = HealthSamples()
     var earliestNew: Date?
+    var deleted = false
     var failure: Error?
     var requested: (from: Date, to: Date)?
     var committed = 0
@@ -16,7 +17,9 @@ private final class FakeSource: HealthSource {
         requested = (from, to)
         return data
     }
-    func newWorkouts() async throws -> (earliest: Date?, commit: () -> Void) { (earliestNew, { self.committed += 1 }) }
+    func workoutChanges() async throws -> WorkoutChanges {
+        WorkoutChanges(earliestAdded: earliestNew, deleted: deleted) { self.committed += 1 }
+    }
     func observe(_ onChange: @escaping () async -> Void) {}
 }
 
@@ -85,6 +88,18 @@ struct HealthSummarizerTests {
     }
 }
 
+struct HealthDailyEncodingTests {
+    @Test func missingMetricsAreSentAsNulls() throws {
+        let row = HealthDaily(date: "2026-03-01", steps: 10, syncedAt: "2026-03-01T12:00:00Z")
+        let object = try #require(try JSONSerialization.jsonObject(with: API.encoder.encode(row)) as? [String: Any])
+        // One key per property, so a new one can't be left out of the upsert.
+        #expect(object.count == Mirror(reflecting: row).children.count)
+        #expect(object["sleep_hours"] is NSNull && object["hrv_sdnn"] is NSNull && object["readiness"] is NSNull)
+        #expect(object["steps"] as? Int == 10)
+        #expect((object["workouts"] as? [Any])?.isEmpty == true)
+    }
+}
+
 /// Rows saved by a sync, keyed by date like the table.
 private final class FakeDatabase {
     var rows: [String: HealthDaily] = [:]
@@ -119,6 +134,17 @@ struct HealthSyncTests {
         source.data = fixture(ending: now)
         source.earliestNew = calendar.date(byAdding: .day, value: -8, to: now)
         #expect(try await makeSync().sync(days: 2, now: now) == 9)
+    }
+
+    @Test func aDeletedWorkoutRescoresTheWholeHistory() async throws {
+        source.data = fixture(ending: now)
+        source.deleted = true
+        try await makeSync().sync(days: 2, now: now)
+        // Every day with data is saved again, not just the last two.
+        #expect(saved.rows.count == 12)
+        let from = try #require(source.requested?.from)
+        #expect(now.timeIntervalSince(from) > Double(HealthSync.backfillDays + Readiness.baselineDays) * 86_400)
+        #expect(source.committed == 1)
     }
 
     @Test func aFailedReadSavesNothing() async {

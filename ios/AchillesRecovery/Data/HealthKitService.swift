@@ -144,19 +144,20 @@ final class HealthKitService: HealthSource {
 
     // MARK: Changes
 
-    func newWorkouts() async throws -> (earliest: Date?, commit: () -> Void) {
+    func workoutChanges() async throws -> WorkoutChanges {
         let saved = UserDefaults.standard.data(forKey: anchorKey)
             .flatMap { try? NSKeyedUnarchiver.unarchivedObject(ofClass: HKQueryAnchor.self, from: $0) }
         let query = HKAnchoredObjectQueryDescriptor(predicates: [.workout()], anchor: saved)
         let result = try await query.result(for: store)
         // The first look returns all of history, which the connect backfill already covers.
         let earliest = saved == nil ? nil : result.addedSamples.map(\.startDate).min()
+        let deleted = saved != nil && !result.deletedObjects.isEmpty
         let anchor = result.newAnchor
         let key = anchorKey
-        return (earliest, {
+        return WorkoutChanges(earliestAdded: earliest, deleted: deleted) {
             let data = try? NSKeyedArchiver.archivedData(withRootObject: anchor, requiringSecureCoding: true)
             UserDefaults.standard.set(data, forKey: key)
-        })
+        }
     }
 
     func observe(_ onChange: @escaping () async -> Void) {
