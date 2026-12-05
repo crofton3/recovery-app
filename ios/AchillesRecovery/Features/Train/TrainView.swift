@@ -2,7 +2,9 @@ import SwiftUI
 
 struct TrainView: View {
     @Environment(TrainStore.self) private var train
-    @State private var mode = 0
+    static let sessionMode = 0
+    static let runMode = 2
+    @Binding var mode: Int
     @State private var showPicker = false
     @State private var openDay: CalendarDay?
 
@@ -15,14 +17,14 @@ struct TrainView: View {
                         header
                         Picker("View", selection: $mode) {
                             Text("Session").tag(0)
-                            Text("Run").tag(2)
+                            Text("Run").tag(Self.runMode)
                             Text("Schedule").tag(1)
                         }
                         .pickerStyle(.segmented)
 
                         switch mode {
                         case 0: sessionContent
-                        case 2: RunSection()
+                        case Self.runMode: RunSection()
                         default: ScheduleEditorView()
                         }
 
@@ -78,7 +80,7 @@ struct TrainView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .auroraCard()
             }
-            StartCard(openRun: { mode = 2 })
+            StartCard(openRun: { mode = Self.runMode })
             WorkoutCalendarCard(onOpen: { openDay = $0 })
         }
     }
@@ -99,9 +101,9 @@ private struct StartCard: View {
             ForEach(today) { item in
                 VStack(alignment: .leading, spacing: 8) {
                     Text(item.title).font(.system(size: 22, weight: .semibold))
-                    if item.entries.isEmpty && item.id == WeeklyProgram.scheduleId(weekday: 0) {
+                    if WeeklyProgram.kind(of: item) == .rest {
                         Text("Rest day. No lifting or running.").font(.system(size: 15)).foregroundStyle(Aurora.textMuted)
-                    } else if item.entries.isEmpty && item.id == WeeklyProgram.scheduleId(weekday: 6) {
+                    } else if WeeklyProgram.kind(of: item) == .run {
                         Text("Check soreness and rest days first.").font(.system(size: 15)).foregroundStyle(Aurora.textMuted)
                         Button("Open Run", action: openRun).buttonStyle(PrimaryButtonStyle(tint: Aurora.strain))
                     } else {

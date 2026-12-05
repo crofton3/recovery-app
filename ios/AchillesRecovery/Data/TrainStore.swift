@@ -189,6 +189,14 @@ final class TrainStore {
         } catch { errorMessage = error.localizedDescription }
     }
 
+    /// Starts a scheduled item from another tab. Loads first, so a workout in progress is kept and a failed load starts nothing.
+    func startScheduled(_ item: ScheduleItem) async {
+        errorMessage = nil
+        await load()
+        guard errorMessage == nil else { return }
+        await startSession(from: item)
+    }
+
     func addExercise(_ ex: Exercise) async {
         guard let session, !finishing, !blocks.contains(where: { $0.id == ex.id }) else { return }
         let block = await buildBlock(ex, sessionId: session.id, existing: [])
