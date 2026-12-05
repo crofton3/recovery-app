@@ -71,4 +71,11 @@ struct DemoBackendTests {
         _ = backend.handle(method: "DELETE", table: table, query: ["id": "eq.edit"], body: nil, prefer: nil)
         #expect(try get().compactMap { $0["id"] as? String } == ["keep"])
     }
+
+    @Test func recoveryViewHasBothSources() throws {
+        let data = backend.handle(method: "GET", table: "recovery_daily", query: ["order": "date,source"], body: nil, prefer: nil)
+        let rows = try API.decoder.decode([RecoveryDaily].self, from: data)
+        #expect(rows.contains { $0.source == .whoop && $0.hrvRmssd != nil && $0.hrvSdnn == nil })
+        #expect(rows.contains { $0.source == .appleHealth && $0.hrvSdnn != nil && $0.sleepPerformance != nil })
+    }
 }

@@ -66,6 +66,7 @@ final class FuelStore {
             let row: DailyLog = try await API.insert("daily_logs", NewLog(date: dayString, itemName: name, calories: calories, protein: protein), as: DailyLog.self)
             logs.append(row)
             errorMessage = nil
+            HealthWriter.shared.syncFood(date: row.date, logs: logs.filter { $0.date == row.date })
         } catch { errorMessage = error.localizedDescription }
     }
 
@@ -75,15 +76,22 @@ final class FuelStore {
         do {
             try await API.delete("daily_logs", id: log.id)
             errorMessage = nil
+            HealthWriter.shared.syncFood(date: log.date, logs: before.filter { $0.date == log.date && $0.id != log.id }, removed: [log.id])
         } catch { logs = before; errorMessage = error.localizedDescription }
     }
 
     func setEndOfDay(calories: Int, protein: Int) async {
         do {
-            if let existing = endOfDay { try await API.delete("daily_logs", id: existing.id); logs.removeAll { $0.id == existing.id } }
+            var removed: [String] = []
+            if let existing = endOfDay {
+                try await API.delete("daily_logs", id: existing.id)
+                logs.removeAll { $0.id == existing.id }
+                removed = [existing.id]
+            }
             let row: DailyLog = try await API.insert("daily_logs", NewLog(date: dayString, itemName: FuelMath.endOfDayName, calories: calories, protein: protein), as: DailyLog.self)
             logs.append(row)
             errorMessage = nil
+            HealthWriter.shared.syncFood(date: row.date, logs: logs.filter { $0.date == row.date }, removed: removed)
         } catch { errorMessage = error.localizedDescription }
     }
 

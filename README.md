@@ -14,23 +14,24 @@ A free iPhone app for tracking recovery from Achilles surgery, all in one place.
 
 ## Why I made it
 
-After surgery I wanted one spot for everything I was trying to keep track of: where I am in rehab, which milestones I've hit, how my pain and swelling are trending, how strong and mobile each side is, what I lifted, what I ate, and how my body is recovering according to my WHOOP.
+After surgery I wanted one spot for everything I was trying to keep track of: where I am in rehab, which milestones I've hit, how my pain and swelling are trending, how strong and mobile each side is, what I lifted, what I ate, and how my body is recovering according to my WHOOP or Apple Watch.
 
 Every app I looked at did one of those things, or wanted a subscription to do several. I wanted something free that tracks my recovery and milestones together, so I built it.
 
 ## What it does
 
-- **Today:** WHOOP recovery, strain and sleep as activity rings, plus calories, protein, water, today's workout and a daily pain and swelling check.
+- **Today:** recovery, strain and sleep as activity rings, from WHOOP or Apple Health, plus calories, protein, water, today's workout and a daily pain and swelling check.
 - **Train:** a session logger with last-time values and PR badges, a weekly schedule with planned sets and reps, and a GPS run tracker with run/walk intervals and voice cues.
 - **Achilles:** rehab phase, milestone checklist, pain and swelling trend, left and right strength and range of motion, and a PT log.
 - **Fuel:** quick food entry, an end-of-day total, and daily targets.
-- **Trends:** WHOOP charts, recovery against training days, and body weight and waist.
+- **Trends:** recovery, sleep, load and HRV charts, recovery against training days, walking asymmetry through rehab, and body weight and waist.
+- **Apple Health:** reads your Watch data into its own Readiness and Load scores, and copies food, water, check-ins, runs and lifts back into Health.
 
 It's built for one person on one iPhone. There are no accounts, no ads and no analytics. Your data lives in your own free database.
 
 ## Setup and docs
 
-Everything about setting it up, connecting WHOOP, and how it works is in the docs site in [`docs/`](docs). Start with [Getting started](docs/content/getting-started.mdx).
+Everything about setting it up, connecting WHOOP or Apple Health, and how it works is in the docs site in [`docs/`](docs). Start with [Getting started](docs/content/getting-started.mdx).
 
 ## A few honest notes
 
@@ -41,7 +42,7 @@ Everything about setting it up, connecting WHOOP, and how it works is in the doc
 
 ## Built with
 
-SwiftUI and Swift Charts, Supabase, and the WHOOP API.
+SwiftUI and Swift Charts, HealthKit, Supabase, and the WHOOP API.
 
 ## License
 

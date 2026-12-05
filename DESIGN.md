@@ -12,8 +12,8 @@ The full system, with live component previews, is published as the Recovery Auro
 | card | `#0F1626` | cards, tab bar |
 | cardRaised | `#141C31` | inputs, pressed rows, set rows |
 | text / textMuted | `#EAF0FF` / `#7B88A8` | text. Muted is 12pt and up only |
-| recovery | `#00F5A0` | WHOOP recovery, primary buttons, done sets |
-| strain | `#00B4FF` | WHOOP strain, training |
+| recovery | `#00F5A0` | recovery and readiness, primary buttons, done sets |
+| strain | `#00B4FF` | strain and load, training |
 | sleep / sleepInk | `#7C5CFF` / `#A593FF` | sleep graphics / sleep text |
 | nutrition | `#FFB547` | calories, protein, PR badges |
 | water | `#4DE8FF` | water, swelling |

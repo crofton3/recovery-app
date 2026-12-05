@@ -2,7 +2,7 @@
 
 | Table | Holds |
 |---|---|
-| `user_settings` | Surgery date, rehab phase, injured side, calorie, protein and water targets, and your own progression plan (`program_notes`) |
+| `user_settings` | Surgery date, rehab phase, injured side, calorie, protein and water targets, recovery source, sleep need, and your own progression plan (`program_notes`) |
 | `daily_logs` | Foods eaten, with calories and protein |
 | `daily_status` | Water per day |
 | `checkins` | Body weight and waist check-ins |
@@ -16,6 +16,8 @@
 | `rom_measurements` | Range of motion and strength by side |
 | `pt_sessions` | Physical therapy log |
 | `whoop_daily` | One row per day of WHOOP data |
+| `health_daily` | One summary per day of [Apple Health](/apple-health) data, with our Readiness and Load scores |
+| `recovery_daily` (view) | One row per date per source, WHOOP and Apple Health in shared terms |
 | `whoop_tokens`, `whoop_oauth_state` | WHOOP login state. No public access |
 | `push_devices` | Reserved for future push notifications |
 

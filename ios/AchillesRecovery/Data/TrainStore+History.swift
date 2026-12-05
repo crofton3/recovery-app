@@ -46,6 +46,16 @@ extension TrainStore {
         } catch { errorMessage = error.localizedDescription }
     }
 
+    /// Adds Apple Health's workouts on or after `since` to the calendar. Leaves what it has if the read fails.
+    func loadHealthWorkouts(since: String) async {
+        struct Row: Decodable {
+            var date: String
+            var workouts: [HealthWorkout]?
+        }
+        guard let rows: [Row] = try? await API.get("health_daily", query: ["date": "gte.\(since)", "select": "date,workouts"]) else { return }
+        for row in rows { healthWorkouts[row.date] = row.workouts?.isEmpty == false ? row.workouts : nil }
+    }
+
     nonisolated static func monthStart(_ date: Date) -> String {
         let cal = Calendar.current
         return Day.string(cal.date(from: cal.dateComponents([.year, .month], from: date)) ?? date)
@@ -114,6 +124,7 @@ extension TrainStore {
             try await API.delete("workout_sessions", id: id)
             history.removeAll { $0.id == id }
             errorMessage = nil
+            HealthWriter.shared.deleteSession(id)
         } catch { errorMessage = error.localizedDescription }
     }
 

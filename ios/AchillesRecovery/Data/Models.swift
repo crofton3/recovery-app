@@ -12,6 +12,9 @@ struct UserSettings: Codable {
     var injuredSide: String?
     /// Personal progression plan, kept in the database rather than in the app.
     var programNotes: String?
+    /// "whoop", "apple_health" or "auto".
+    var recoverySource: String?
+    var sleepNeedHours: Double?
 }
 
 struct DailyLog: Codable, Identifiable {
@@ -20,6 +23,9 @@ struct DailyLog: Codable, Identifiable {
     var itemName: String
     var calories: Int?
     var protein: Int?
+    var carbs: Int?
+    var fat: Int?
+    var createdAt: String?
 }
 
 struct DailyStatus: Codable {
@@ -237,6 +243,11 @@ struct NewPT: Encodable {
 struct SettingsPatch: Encodable {
     var rehabPhase: Int?
     var surgeryDate: String?
+}
+
+struct RecoverySettingsPatch: Encodable {
+    var recoverySource: String?
+    var sleepNeedHours: Double?
 }
 
 /// Daily strain target, like WHOOP's Strain Coach optimal range.

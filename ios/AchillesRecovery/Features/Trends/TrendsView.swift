@@ -10,10 +10,18 @@ struct TrendsView: View {
             ScrollView {
                 VStack(spacing: 20) {
                     header
+                    if trends.hasBothSources {
+                        Toggle("Show both sources", isOn: Bindable(trends).showBoth)
+                            .tint(Aurora.recovery)
+                            .frame(minHeight: 44)
+                            .auroraCard()
+                    }
                     RecoveryChart()
                     SleepChart()
                     StrainChart()
                     OverlayChart()
+                    HRVChart()
+                    GaitCard()
                     BodyCard()
                     if let message = trends.errorMessage {
                         Text(message).font(.system(size: 13)).foregroundStyle(Aurora.alert)
@@ -32,7 +40,7 @@ struct TrendsView: View {
     private var header: some View {
         HStack(alignment: .bottom) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("WHOOP and body check-ins").font(.system(size: 13)).foregroundStyle(Aurora.textMuted)
+                Text("Recovery, walking and body check-ins").font(.system(size: 13)).foregroundStyle(Aurora.textMuted)
                 Text("Trends").font(.system(size: 28, weight: .bold))
             }
             Spacer()
@@ -126,22 +134,68 @@ private extension View {
 
 // MARK: Charts
 
+/// Names and colours for whichever sources a chart is drawing.
+private enum SourceStyle {
+    static func names(_ rows: [RecoveryDaily], _ name: (RecoveryDaily.Origin) -> String) -> String {
+        let origins: [RecoveryDaily.Origin] = [.whoop, .appleHealth].filter { origin in rows.contains { $0.source == origin } }
+        return origins.isEmpty ? name(.whoop) : origins.map(name).joined(separator: " · ")
+    }
+
+    static func faded(_ row: RecoveryDaily, in rows: [RecoveryDaily]) -> Double {
+        row.source == .appleHealth && rows.contains { $0.source == .whoop } ? 0.55 : 1
+    }
+}
+
+private struct LegendKey: View {
+    var color: Color
+    var text: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Circle().fill(color).frame(width: 8, height: 8)
+            Text(text).font(.system(size: 13)).foregroundStyle(Aurora.textMuted)
+        }
+    }
+}
+
+/// Shown under a chart that draws both sources.
+private struct SourceLegend: View {
+    var rows: [RecoveryDaily]
+    var tint: Color
+
+    var body: some View {
+        if Set(rows.map(\.source)).count > 1 {
+            HStack(spacing: 14) {
+                LegendKey(color: tint, text: RecoveryDaily.Origin.whoop.title)
+                LegendKey(color: tint.opacity(0.55), text: RecoveryDaily.Origin.appleHealth.title)
+            }
+        }
+    }
+}
+
 private struct RecoveryChart: View {
     @Environment(TrendsStore.self) private var trends
 
     var body: some View {
-        let rows = trends.whoop.filter { $0.recoveryScore != nil }
-        let avg = TrendsStore.average(rows.compactMap(\.recoveryScore))
-        let footer = rows.contains(where: { ($0.recoveryScore ?? 0) < 34 }) ? "Coral bars are low days, under 34%." : nil
-        ChartCard(title: "Recovery", subtitle: "Daily score", average: avg.map { "\(Int($0.rounded()))%" }, tint: Aurora.recovery, isEmpty: rows.isEmpty, footer: footer) {
-            Chart(rows, id: \.date) { r in
-                BarMark(x: .value("Day", day(r.date), unit: .day), y: .value("Recovery", r.recoveryScore ?? 0))
-                    .foregroundStyle((r.recoveryScore ?? 0) < 34 ? Aurora.alert : Aurora.recovery)
-                    .cornerRadius(3)
+        let rows = trends.chartDays.filter { $0.score != nil }
+        let both = trends.showBoth && trends.hasBothSources
+        // One average across two different scores would mean nothing.
+        let avg = Set(rows.map(\.source)).count > 1 ? nil : TrendsStore.average(rows.compactMap(\.score))
+        let title = SourceStyle.names(rows, \.scoreName)
+        let footer = rows.contains(where: { ($0.score ?? 0) < 34 }) ? "Coral bars are low days, under 34%." : nil
+        ChartCard(title: title, subtitle: "Daily score", average: avg.map { "\(Int($0.rounded()))%" }, tint: Aurora.recovery, isEmpty: rows.isEmpty, footer: footer) {
+            VStack(alignment: .leading, spacing: 8) {
+                Chart(rows) { r in
+                    BarMark(x: .value("Day", day(r.date), unit: .day), y: .value("Score", r.score ?? 0))
+                        .foregroundStyle(((r.score ?? 0) < 34 ? Aurora.alert : Aurora.recovery).opacity(SourceStyle.faded(r, in: rows)))
+                        .position(by: .value("Source", both ? r.source.title : ""))
+                        .cornerRadius(3)
+                }
+                .chartYScale(domain: 0...100)
+                .auroraAxes(yValues: [0, 50, 100])
+                SourceLegend(rows: rows, tint: Aurora.recovery)
             }
-            .chartYScale(domain: 0...100)
-            .auroraAxes(yValues: [0, 50, 100])
-            .accessibilityLabel("Recovery scores, average \(avg.map { "\(Int($0.rounded())) percent" } ?? "none")")
+            .accessibilityLabel("\(title) scores, average \(avg.map { "\(Int($0.rounded())) percent" } ?? "none")")
         }
     }
 }
@@ -150,27 +204,36 @@ private struct SleepChart: View {
     @Environment(TrendsStore.self) private var trends
 
     var body: some View {
-        let rows = trends.whoop.filter { $0.sleepHours != nil }
-        let avg = TrendsStore.average(rows.compactMap(\.sleepHours))
-        ChartCard(title: "Sleep", subtitle: "Hours asleep, goal 8 h", average: avg.map(hm), tint: Aurora.sleepInk, isEmpty: rows.isEmpty) {
-            Chart {
-                RuleMark(y: .value("Goal", 8)).foregroundStyle(Aurora.textMuted.opacity(0.6)).lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
-                ForEach(rows, id: \.date) { r in
-                    AreaMark(x: .value("Day", day(r.date), unit: .day), yStart: .value("Base", 0), yEnd: .value("Hours", r.sleepHours ?? 0))
-                        .foregroundStyle(Aurora.sleep.opacity(0.22))
-                    LineMark(x: .value("Day", day(r.date), unit: .day), y: .value("Hours", r.sleepHours ?? 0))
-                        .foregroundStyle(Aurora.sleep).lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+        let rows = trends.chartDays.filter { $0.sleepHours != nil }
+        let avg = Set(rows.map(\.source)).count > 1 && trends.showBoth ? nil : TrendsStore.average(rows.compactMap(\.sleepHours))
+        let goal = trends.settings.sleepNeedHours ?? SleepScore.defaultNeed
+        let overlaid = trends.showBoth && trends.hasBothSources
+        ChartCard(title: "Sleep", subtitle: "Hours asleep, goal \(TrainStore.format(goal)) h", average: avg.map(SleepText.hours), tint: Aurora.sleepInk, isEmpty: rows.isEmpty) {
+            VStack(alignment: .leading, spacing: 8) {
+                Chart {
+                    RuleMark(y: .value("Goal", goal)).foregroundStyle(Aurora.textMuted.opacity(0.6)).lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
+                    ForEach(rows) { r in
+                        if !overlaid {
+                            AreaMark(x: .value("Day", day(r.date), unit: .day), yStart: .value("Base", 0), yEnd: .value("Hours", r.sleepHours ?? 0))
+                                .foregroundStyle(Aurora.sleep.opacity(0.22))
+                        }
+                        LineMark(x: .value("Day", day(r.date), unit: .day), y: .value("Hours", r.sleepHours ?? 0),
+                                 series: .value("Source", overlaid ? r.source.title : ""))
+                            .foregroundStyle(overlaid && r.source == .appleHealth ? Aurora.water : Aurora.sleep)
+                            .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                    }
+                }
+                .chartYScale(domain: 0...10)
+                .auroraAxes(yValues: [0, 4, 8])
+                if overlaid {
+                    HStack(spacing: 14) {
+                        LegendKey(color: Aurora.sleep, text: RecoveryDaily.Origin.whoop.title)
+                        LegendKey(color: Aurora.water, text: RecoveryDaily.Origin.appleHealth.title)
+                    }
                 }
             }
-            .chartYScale(domain: 0...10)
-            .auroraAxes(yValues: [0, 4, 8])
-            .accessibilityLabel("Hours of sleep, average \(avg.map(hm) ?? "none")")
+            .accessibilityLabel("Hours of sleep, average \(avg.map(SleepText.hours) ?? "none")")
         }
-    }
-
-    private func hm(_ h: Double) -> String {
-        let total = Int((h * 60).rounded())
-        return "\(total / 60)h \(String(format: "%02d", total % 60))m"
     }
 }
 
@@ -178,16 +241,23 @@ private struct StrainChart: View {
     @Environment(TrendsStore.self) private var trends
 
     var body: some View {
-        let rows = trends.whoop.filter { $0.strain != nil }
-        let avg = TrendsStore.average(rows.compactMap(\.strain))
-        ChartCard(title: "Strain", subtitle: "Day strain, scale 0 to 21", average: avg.map { String(format: "%.1f", $0) }, tint: Aurora.strain, isEmpty: rows.isEmpty) {
-            Chart(rows, id: \.date) { r in
-                BarMark(x: .value("Day", day(r.date), unit: .day), y: .value("Strain", r.strain ?? 0))
-                    .foregroundStyle(Aurora.strain).cornerRadius(3)
+        let rows = trends.chartDays.filter { $0.load != nil }
+        let both = trends.showBoth && trends.hasBothSources
+        let avg = Set(rows.map(\.source)).count > 1 ? nil : TrendsStore.average(rows.compactMap(\.load))
+        let title = SourceStyle.names(rows, \.loadName)
+        ChartCard(title: title, subtitle: "Day total, scale 0 to 21", average: avg.map { String(format: "%.1f", $0) }, tint: Aurora.strain, isEmpty: rows.isEmpty) {
+            VStack(alignment: .leading, spacing: 8) {
+                Chart(rows) { r in
+                    BarMark(x: .value("Day", day(r.date), unit: .day), y: .value("Load", r.load ?? 0))
+                        .foregroundStyle(Aurora.strain.opacity(SourceStyle.faded(r, in: rows)))
+                        .position(by: .value("Source", both ? r.source.title : ""))
+                        .cornerRadius(3)
+                }
+                .chartYScale(domain: 0...21)
+                .auroraAxes(yValues: [0, 10, 21])
+                SourceLegend(rows: rows, tint: Aurora.strain)
             }
-            .chartYScale(domain: 0...21)
-            .auroraAxes(yValues: [0, 10, 21])
-            .accessibilityLabel("Day strain, average \(avg.map { String(format: "%.1f", $0) } ?? "none") of 21")
+            .accessibilityLabel("\(title), average \(avg.map { String(format: "%.1f", $0) } ?? "none") of 21")
         }
     }
 }
@@ -196,17 +266,18 @@ private struct OverlayChart: View {
     @Environment(TrendsStore.self) private var trends
 
     var body: some View {
-        let rows = trends.whoop.filter { $0.recoveryScore != nil || $0.strain != nil }
-        ChartCard(title: "Recovery vs training", subtitle: "Does a hard session cost you the next morning?", average: nil, tint: Aurora.recovery, isEmpty: rows.isEmpty) {
+        let rows = trends.days.filter { $0.score != nil || $0.load != nil }
+        let score = SourceStyle.names(rows, \.scoreName)
+        ChartCard(title: "\(score) vs training", subtitle: "Does a hard session cost you the next morning?", average: nil, tint: Aurora.recovery, isEmpty: rows.isEmpty) {
             VStack(alignment: .leading, spacing: 8) {
                 Chart {
-                    ForEach(rows, id: \.date) { r in
-                        if let s = r.strain {
-                            BarMark(x: .value("Day", day(r.date), unit: .day), y: .value("Strain", s / 21 * 100))
+                    ForEach(rows) { r in
+                        if let load = r.load {
+                            BarMark(x: .value("Day", day(r.date), unit: .day), y: .value("Load", load / 21 * 100))
                                 .foregroundStyle(Aurora.strain.opacity(0.38)).cornerRadius(3)
                         }
-                        if let rec = r.recoveryScore {
-                            LineMark(x: .value("Day", day(r.date), unit: .day), y: .value("Recovery", rec))
+                        if let value = r.score {
+                            LineMark(x: .value("Day", day(r.date), unit: .day), y: .value("Score", value))
                                 .foregroundStyle(Aurora.recovery).lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
                         }
                         if trends.trainingDays.contains(r.date) {
@@ -218,18 +289,37 @@ private struct OverlayChart: View {
                 .chartYScale(domain: 0...100)
                 .auroraAxes(yValues: [0, 50, 100])
                 HStack(spacing: 14) {
-                    key(Aurora.recovery, "Recovery")
-                    key(Aurora.strain.opacity(0.6), "Strain")
-                    key(Aurora.text, "Training day")
+                    LegendKey(color: Aurora.recovery, text: score)
+                    LegendKey(color: Aurora.strain.opacity(0.6), text: SourceStyle.names(rows, \.loadName))
+                    LegendKey(color: Aurora.text, text: "Training day")
                 }
             }
         }
     }
+}
 
-    private func key(_ color: Color, _ text: String) -> some View {
-        HStack(spacing: 6) {
-            Circle().fill(color).frame(width: 8, height: 8)
-            Text(text).font(.system(size: 13)).foregroundStyle(Aurora.textMuted)
+/// The two HRV measures are always drawn as separate lines.
+private struct HRVChart: View {
+    @Environment(TrendsStore.self) private var trends
+
+    var body: some View {
+        let rows = trends.recovery.filter { $0.hrv != nil }
+        ChartCard(title: "HRV", subtitle: "WHOOP measures RMSSD, Apple Watch SDNN. Don't compare the numbers.", average: nil, tint: Aurora.sleepInk, isEmpty: rows.isEmpty) {
+            VStack(alignment: .leading, spacing: 8) {
+                Chart(rows) { r in
+                    LineMark(x: .value("Day", day(r.date), unit: .day), y: .value("HRV", r.hrv ?? 0),
+                             series: .value("Measure", r.source.title))
+                        .foregroundStyle(r.source == .whoop ? Aurora.sleepInk : Aurora.water)
+                        .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
+                }
+                .chartYScale(domain: .automatic(includesZero: false))
+                .auroraAxes()
+                HStack(spacing: 14) {
+                    if rows.contains(where: { $0.source == .whoop }) { LegendKey(color: Aurora.sleepInk, text: "WHOOP (RMSSD, ms)") }
+                    if rows.contains(where: { $0.source == .appleHealth }) { LegendKey(color: Aurora.water, text: "Apple Watch (SDNN, ms)") }
+                }
+            }
+            .accessibilityLabel("Heart rate variability by source")
         }
     }
 }
@@ -244,6 +334,10 @@ private struct BodyCard: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Body").caption()
                 Text("Check-ins every two weeks").font(.system(size: 13)).foregroundStyle(Aurora.textMuted)
+            }
+            if let newer = trends.newerHealthWeight {
+                Text("Apple Health has \(TrainStore.format(newer.pounds)) lb on \(day(newer.date).formatted(.dateTime.month(.abbreviated).day())).")
+                    .font(.system(size: 15)).foregroundStyle(Aurora.textMuted)
             }
             if weights.isEmpty {
                 Text("No check-ins yet.").font(.system(size: 15)).foregroundStyle(Aurora.textMuted).padding(.vertical, 24)

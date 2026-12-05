@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Achilles for Apple Watch · Design mockups</title>
+<style>
+  :root {
+    --bg: #070B14; --card: #0F1626; --raised: #141C31;
+    --text: #EAF0FF; --muted: #7B88A8;
+    --recovery: #00F5A0; --strain: #00B4FF; --sleep: #7C5CFF; --sleepInk: #A593FF;
+    --nutrition: #FFB547; --water: #4DE8FF; --alert: #FF6B81; --onAccent: #04110C;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --round: ui-rounded, "SF Pro Rounded", -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+  body { padding: 56px 48px 80px; }
+  .page { max-width: 1320px; margin: 0 auto; }
+  .icons { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+  /* ---------- Header ---------- */
+  header { position: relative; padding: 8px 0 28px; }
+  header::before {
+    content: ""; position: absolute; inset: -56px -48px auto -48px; height: 260px; z-index: -1;
+    background: radial-gradient(60% 120% at 10% 0%, rgba(0,245,160,.12), transparent 60%),
+                radial-gradient(50% 120% at 45% 0%, rgba(0,180,255,.10), transparent 60%),
+                radial-gradient(50% 120% at 85% 0%, rgba(124,92,255,.12), transparent 60%);
+  }
+  .eyebrow { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  h1 { font-size: 44px; line-height: 1.05; margin: 10px 0 10px; letter-spacing: -.02em; font-weight: 700; }
+  .lede { color: #B4BFD9; font-size: 17px; line-height: 1.5; max-width: 820px; margin: 0; }
+  h2 { font-size: 22px; letter-spacing: -.01em; margin: 0 0 14px; font-weight: 650; }
+  .sec-head { display: flex; align-items: baseline; gap: 14px; margin: 54px 0 22px; }
+  .sec-head h2 { margin: 0; }
+  .sec-head p { margin: 0; color: var(--muted); font-size: 14px; }
+
+  .principles { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-top: 30px; }
+  .pcard { background: var(--card); border-radius: 18px; padding: 18px 18px 16px; box-shadow: inset 0 1px 0 rgba(255,255,255,.06), 0 10px 30px rgba(0,0,0,.35); }
+  .pcard svg { width: 24px; height: 24px; color: var(--recovery); }
+  .pcard h3 { font-size: 15px; margin: 10px 0 6px; font-weight: 650; }
+  .pcard p { font-size: 13px; line-height: 1.45; color: #A9B4CE; margin: 0; }
+
+  .meta-row { display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px; margin-top: 14px; }
+  .note { background: var(--card); border-radius: 18px; padding: 18px 20px; box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+  .note h3 { font-size: 14px; margin: 0 0 8px; font-weight: 650; display: flex; align-items: center; gap: 8px; }
+  .note p { font-size: 13px; line-height: 1.5; color: #A9B4CE; margin: 0 0 6px; }
+  .note code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--text); background: var(--raised); padding: 1px 6px; border-radius: 6px; }
+  .compare { display: flex; gap: 10px; margin-top: 10px; }
+  .compare div { flex: 1; border-radius: 12px; padding: 10px 12px; font-size: 12px; color: var(--muted); }
+  .compare b { display: block; color: var(--text); font-size: 13px; margin-bottom: 2px; font-weight: 600; }
+
+  .legend { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 16px; }
+  .sw { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .sw i { width: 22px; height: 22px; border-radius: 7px; flex: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  .sw span { color: var(--muted); font-size: 12px; }
+  .sw b { font-weight: 600; }
+
+  /* ---------- Gallery ---------- */
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px 28px; }
+  .shot { display: flex; flex-direction: column; align-items: center; }
+  .stage { width: 100%; display: flex; justify-content: center; padding: 26px 0 18px; border-radius: 26px;
+           background: radial-gradient(70% 60% at 50% 45%, #111a2e 0%, var(--bg) 75%); }
+  .cap { width: 100%; padding: 14px 6px 0; }
+  .cap .num { font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  .cap h3 { font-size: 18px; margin: 4px 0 6px; font-weight: 650; letter-spacing: -.01em; }
+  .cap p { font-size: 13.5px; line-height: 1.5; color: #A9B4CE; margin: 0 0 8px; }
+  .cap ul { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.5; color: #A9B4CE; }
+  .cap li { margin: 2px 0; }
+  .cap li b { color: var(--text); font-weight: 600; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+  .tag { font-size: 11.5px; font-weight: 600; padding: 3px 9px; border-radius: 999px; background: var(--raised); color: var(--text); display: inline-flex; align-items: center; gap: 5px; }
+  .tag svg { width: 12px; height: 12px; }
+
+  /* ---------- Watch frame (drawn at 1x, zoomed 1.5x) ---------- */
+  .wz { zoom: 1.5; }
+  .watch { position: relative; width: 236px; height: 344px; }
+  .band { position: absolute; left: 34px; width: 168px; height: 52px; background: linear-gradient(90deg, #15181f, #20242d 50%, #15181f); }
+  .band.top { top: 0; border-radius: 18px 18px 6px 6px; }
+  .band.bot { bottom: 0; border-radius: 6px 6px 18px 18px; }
+  .band::after { content: ""; position: absolute; left: 12px; right: 12px; height: 1px; background: rgba(255,255,255,.05); }
+  .band.top::after { top: 18px; } .band.bot::after { bottom: 18px; }
+  .case { position: absolute; top: 32px; left: 0; width: 236px; height: 280px; border-radius: 58px;
+          background: linear-gradient(145deg, #3a3f4a 0%, #1d2027 45%, #2b2f38 100%);
+          box-shadow: 0 24px 50px rgba(0,0,0,.55), inset 0 1px 1px rgba(255,255,255,.18), inset 0 -2px 3px rgba(0,0,0,.5); }
+  .bezel { position: absolute; inset: 7px; border-radius: 51px; background: #050505; box-shadow: inset 0 0 0 1px rgba(255,255,255,.04); }
+  .crown { position: absolute; right: -7px; top: 78px; width: 11px; height: 38px; border-radius: 4px;
+           background: repeating-linear-gradient(180deg, #4a4f5a 0 2px, #2c3038 2px 4px);
+           box-shadow: inset -1px 0 1px rgba(255,255,255,.15), 1px 0 2px rgba(0,0,0,.5); }
+  .crown::after { content: ""; position: absolute; right: 1px; top: 15px; width: 3px; height: 8px; border-radius: 2px; background: #FF6B3A; opacity: .0; }
+  .sidebtn { position: absolute; right: -4px; top: 140px; width: 6px; height: 50px; border-radius: 3px; background: linear-gradient(90deg, #2a2e36, #3d424c); }
+  .screen { position: absolute; left: 14px; top: 46px; width: 208px; height: 248px; border-radius: 42px; background: #000; overflow: hidden;
+            color: var(--text); font-family: var(--font); }
+  .screen::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+                   background: linear-gradient(160deg, rgba(255,255,255,.05) 0%, transparent 30%); }
+
+  /* ---------- Watch UI primitives ---------- */
+  .sb { height: 30px; padding: 12px 22px 0; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; }
+  .sb .t { font-variant-numeric: tabular-nums; }
+  .body { padding: 0 12px; }
+  .num { font-family: var(--round); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .muted { color: var(--muted); }
+  .lbl { font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 6px; height: 40px; border-radius: 20px; font-size: 16px; font-weight: 650; }
+  .btn svg { width: 16px; height: 16px; }
+  .btn.primary { background: var(--recovery); color: var(--onAccent); }
+  .btn.ghost { background: var(--raised); color: var(--text); }
+  .wcard { background: var(--card); border-radius: 14px; }
+  .glow-g { filter: drop-shadow(0 0 4px rgba(0,245,160,.6)); }
+  .glow-b { filter: drop-shadow(0 0 4px rgba(0,180,255,.6)); }
+  .glow-p { filter: drop-shadow(0 0 4px rgba(124,92,255,.6)); }
+  .glow-w { filter: drop-shadow(0 0 4px rgba(77,232,255,.6)); }
+  .ico { width: 14px; height: 14px; flex: none; }
+  .crownhint { position: absolute; right: 5px; top: 84px; width: 4px; height: 44px; border-radius: 2px; background: rgba(255,255,255,.12); }
+  .crownhint::after { content: ""; position: absolute; left: 0; right: 0; top: 6px; height: 14px; border-radius: 2px; background: rgba(255,255,255,.55); }
+  .center { display: flex; flex-direction: column; align-items: center; }
+  .ring-wrap { position: relative; display: grid; place-items: center; }
+  .ring-wrap > svg { position: absolute; inset: 0; }
+  .ring-center { position: relative; text-align: center; line-height: 1; }
+
+  /* complications strip */
+  .comp-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 22px; }
+  .comp { background: var(--card); border-radius: 18px; padding: 18px; display: flex; flex-direction: column; align-items: center; gap: 12px;
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+  .comp .tile { background: #000; border-radius: 16px; width: 100%; height: 150px; display: grid; place-items: center; }
+  .comp h4 { margin: 0; font-size: 14px; font-weight: 650; align-self: flex-start; }
+  .comp p { margin: -6px 0 0; font-size: 12.5px; line-height: 1.45; color: #A9B4CE; align-self: flex-start; }
+
+  footer { margin-top: 56px; color: var(--muted); font-size: 12.5px; line-height: 1.6; border-top: 1px solid rgba(255,255,255,.06); padding-top: 18px; }
+
+  @media (max-width: 1180px) { .grid { grid-template-columns: repeat(2, 1fr); } .principles { grid-template-columns: repeat(3, 1fr); } .comp-strip { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 760px) { body { padding: 32px 18px; } .grid, .meta-row, .principles, .comp-strip { grid-template-columns: 1fr; } }
+
+  /* ---------- Phone reading + tap-to-zoom viewer ---------- */
+  .grid > *, .comp-strip > *, .meta-row > *, .principles > * { min-width: 0; }
+  html, body { overflow-x: clip; }
+  .stage { cursor: zoom-in; position: relative; -webkit-tap-highlight-color: transparent; }
+  .stage:focus-visible { outline: 2px solid var(--recovery); outline-offset: 3px; }
+  .stage .hint { position: absolute; right: 12px; bottom: 10px; font-size: 12px; font-weight: 600; color: var(--muted);
+                 background: rgba(15,22,38,.85); padding: 5px 10px; border-radius: 999px; pointer-events: none; }
+  .phone-tip { display: none; }
+  @media (max-width: 760px) {
+    body { padding: 24px 14px 60px; }
+    .sec-head { flex-direction: column; gap: 4px; margin: 36px 0 16px; }
+    .stage { padding: 18px 0 14px; }
+    .cap h3 { font-size: 20px; } .cap p, .cap ul { font-size: 15.5px; } .tag { font-size: 13px; }
+    .phone-tip { display: block; margin: 18px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--card); font-size: 15px; color: #B4BFD9; }
+    details.design-notes > summary { cursor: pointer; }
+  }
+  .viewer { position: fixed; inset: 0; z-index: 50; background: #000; display: none; flex-direction: column; }
+  .viewer.open { display: flex; }
+  .v-bar { display: flex; align-items: center; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 12px 10px; background: #070B14; border-bottom: 1px solid rgba(255,255,255,.06); }
+  .v-title { flex: 1; font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .v-btn { min-width: 44px; height: 44px; border-radius: 22px; border: 0; background: var(--raised); color: var(--text);
+           font: 600 17px var(--font); padding: 0 14px; cursor: pointer; }
+  .v-btn:focus-visible { outline: 2px solid var(--recovery); outline-offset: 2px; }
+  .v-btn:disabled { opacity: .35; }
+  .v-pane { flex: 1; overflow: auto; -webkit-overflow-scrolling: touch; display: grid; touch-action: pan-x pan-y pinch-zoom; }
+  .v-pane > .v-inner { margin: auto; padding: 24px; }
+  .v-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 12px max(12px, env(safe-area-inset-bottom)); background: #070B14; border-top: 1px solid rgba(255,255,255,.06); }
+  .v-zoom { font-size: 14px; color: var(--muted); min-width: 52px; text-align: center; }
+  body.v-lock { overflow: hidden; }
+</style>
+</head>
+<body>
+
+<!-- SF Symbols–style icon set (stroked, currentColor) -->
+<svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3" fill="currentColor"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11m0-1V4.5a1.5 1.5 0 0 1 3 0V11m0-.5V6.5a1.5 1.5 0 0 1 3 0V14c0 4-2.7 7-6.5 7-2.6 0-4.2-1.2-5.5-3.2L4.6 14.4a1.5 1.5 0 0 1 2.4-1.8L9 15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 8h8M8 12h8M8 16h8" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="i-haptic" viewBox="0 0 24 24"><rect x="8" y="5" width="8" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4.5 8.5v7M1.5 10.5v3M19.5 8.5v7M22.5 10.5v3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-14.3 4.9M4 12A8 8 0 0 1 18.3 7.1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18.8 3v4.5h-4.5M5.2 21v-4.5h4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20.5S3 15 3 8.8A4.8 4.8 0 0 1 12 6.4a4.8 4.8 0 0 1 9 2.4C21 15 12 20.5 12 20.5z" fill="currentColor"/></symbol>
+  <symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 2.8s6.5 7.2 6.5 11.7a6.5 6.5 0 0 1-13 0C5.5 10 12 2.8 12 2.8z" fill="currentColor"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13.5 2 4.5 13.5H11L10 22l9-11.5h-6.5z" fill="currentColor"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/></symbol>
+  <symbol id="i-figure" viewBox="0 0 24 24"><circle cx="14.5" cy="4" r="2.2" fill="currentColor"/><path d="M8 9.5l4-2 3 3 3.5 1M12 7.5 10.5 14l3.5 3-1 5M10.5 14l-2.5 3.5-4 .5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13" cy="4" r="2.2" fill="currentColor"/><path d="M12.5 7.5 11 14l2.5 3 .5 5M11 14l-2 3.5L8 22M12.5 7.5 9 10l-1 3.5M12.5 7.5l2.5 3.5 2.5 1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-2 4 2 4H5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6M3.5 4v4h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z" fill="currentColor"/></symbol>
+  <symbol id="i-bandage" viewBox="0 0 24 24"><rect x="2.5" y="8" width="19" height="8" rx="4" transform="rotate(-45 12 12)" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-loc" viewBox="0 0 24 24"><path d="M3 11 21 3l-8 18-2-8z" fill="currentColor"/></symbol>
+  <symbol id="i-dumbbell" viewBox="0 0 24 24"><path d="M6.5 7v10M17.5 7v10M3.5 9.5v5M20.5 9.5v5M6.5 12h11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 13.5V9.5M9.5 2.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="page">
+
+<header>
+  <div class="eyebrow">Recovery Aurora · watchOS adaptation · v0.1 concept</div>
+  <h1>Achilles for Apple Watch</h1>
+  <p class="lede">A deliberately simpler companion to the iPhone app. The phone is where you plan, review and dig into trends. The watch is where you glance, tap once, and get back to your day. Recovery data comes from your chosen source: WHOOP, or Apple Health (HRV, resting heart rate, sleep, active energy). These mockups show the Apple Health version; with WHOOP the rings read Recovery and Strain. All data on this page is made up.</p>
+
+  <div class="principles">
+    <div class="pcard"><svg><use href="#i-eye"/></svg><h3>Glanceable</h3><p>One idea per screen, one hero numeral, readable in a 2-second wrist raise. Detail lives on the iPhone.</p></div>
+    <div class="pcard"><svg><use href="#i-hand"/></svg><h3>Two taps, max</h3><p>Every action (log pain, add water, finish a set) is done in at most two taps from the app or a complication.</p></div>
+    <div class="pcard"><svg><use href="#i-crown"/></svg><h3>Crown for input</h3><p>Numbers are dialled with the Digital Crown, never typed. Lists scroll vertically so the crown always works.</p></div>
+    <div class="pcard"><svg><use href="#i-haptic"/></svg><h3>Haptics over voice</h3><p>Interval switches, rest timers and reminders tap the wrist. Voice cues stay optional, for AirPods only.</p></div>
+    <div class="pcard"><svg><use href="#i-sync"/></svg><h3>Offline first</h3><p>Logs are written on the watch and synced to iPhone through WatchConnectivity when it is in range. Nothing waits on the phone.</p></div>
+  </div>
+
+  <div class="meta-row">
+    <div class="note">
+      <h3>Adapting Recovery Aurora to watchOS</h3>
+      <p>On the iPhone the screen background is <code>#070B14</code>. On the watch it is <b>true black <code>#000</code></b>: OLED pixels switch off, the UI melts into the bezel, and it saves battery (Always-On included). Cards and inputs keep <code>card #0F1626</code> and <code>cardRaised #141C31</code>; accents, ring style (round caps, 16% track, soft glow) and "one colour per metric" are unchanged.</p>
+      <p>Text sizes follow watchOS: hero numerals 40 to 56 pt in SF Rounded, body 15 to 17 pt, nothing under 11 pt. Buttons are full-width capsules, at least 40 pt tall. The aurora wash is dropped on the watch.</p>
+      <div class="compare">
+        <div style="background:#070B14; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08)"><b>iPhone</b>bg #070B14 · cards on navy</div>
+        <div style="background:#000; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08)"><b>Apple Watch</b>bg #000 · same cards and accents</div>
+      </div>
+    </div>
+    <div class="note">
+      <h3>Colour legend (one colour per metric)</h3>
+      <div class="legend">
+        <div class="sw"><i style="background:#00F5A0"></i><div><b>Recovery</b> <span>#00F5A0 · readiness, primary buttons, done</span></div></div>
+        <div class="sw"><i style="background:#00B4FF"></i><div><b>Load</b> <span>#00B4FF (strain token) · training load, runs, rest timer</span></div></div>
+        <div class="sw"><i style="background:#7C5CFF"></i><div><b>Sleep</b> <span>#7C5CFF ring · #A593FF text</span></div></div>
+        <div class="sw"><i style="background:#FFB547"></i><div><b>Nutrition</b> <span>#FFB547 · calories, PR badges</span></div></div>
+        <div class="sw"><i style="background:#4DE8FF"></i><div><b>Water</b> <span>#4DE8FF · water, swelling</span></div></div>
+        <div class="sw"><i style="background:#FF6B81"></i><div><b>Alert</b> <span>#FF6B81 · pain, always with a word</span></div></div>
+        <div class="sw"><i style="background:#0F1626"></i><div><b>Card / Raised</b> <span>#0F1626 / #141C31</span></div></div>
+        <div class="sw"><i style="background:#04110C; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2)"></i><div><b>On accent</b> <span>#04110C · text on filled buttons</span></div></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="sec-head"><h2>App screens</h2><p>Drawn on a 46 mm display (208 × 248 pt). Tap any watch to open it full screen and zoom in.</p></div>
+<p class="phone-tip">Tip: tap a watch to open it full screen. Use + and − to zoom, drag to look around, and the arrows to go to the next screen. Big PNG versions of every screen are in the <b>screens</b> folder next to this file.</p>
+
+<div class="grid">
+
+  <!-- 1. Home / Today -->
+  <section class="shot">
+    <div class="stage"><div class="wz"><div class="watch">
+      <div class="band top"></div><div class="band bot"></div>
+      <div class="case"><div class="bezel"></div><div class="crown"></div><div class="sidebtn"></div></div>
+      <div class="screen">
+        <div class="sb"><span style="color:var(--recovery)">Today</span><span class="t">9:41</span></div>
+        <div class="center" style="margin-top:2px">
+          <div class="ring-wrap" style="width:118px;height:118px">
+            <svg viewBox="0 0 118 118"><circle cx="59" cy="59" r="51" fill="none" stroke="#00F5A0" stroke-opacity=".16" stroke-width="14"/>
+              <circle class="glow-g" cx="59" cy="59" r="51" fill="none" stroke="#00F5A0" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="72 100" transform="rotate(-90 59 59)"/></svg>
+            <div class="ring-center"><div style="font-size:9px;font-weight:700;letter-spacing:.06em;color:var(--muted);margin-bottom:3px">READINESS</div><div class="num" style="font-size:40px;font-weight:700">72</div><div style="font-size:12px;font-weight:600;color:var(--recovery);margin-top:3px">Ready</div></div>
+          </div>
+        </div>
+        <div class="body" style="display:flex;gap:6px;margin-top:8px">
+          <div class="wcard" style="flex:1;display:flex;align-items:center;gap:6px;padding:6px 8px">
+            <svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#00B4FF" stroke-opacity=".16" stroke-width="4.5"/><circle cx="12" cy="12" r="9" fill="none" stroke="#00B4FF" stroke-width="4.5" stroke-linecap="round" pathLength="100" stroke-dasharray="40 100" transform="rotate(-90 12 12)"/></svg>
+            <div style="line-height:1.05"><div class="num" style="font-size:15px;font-weight:650">8.4</div><div style="font-size:11px;color:var(--strain)">Load</div></div>
+          </div>
+          <div class="wcard" style="flex:1;display:flex;align-items:center;gap:6px;padding:6px 8px">
+            <svg width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#7C5CFF" stroke-opacity=".16" stroke-width="4.5"/><circle cx="12" cy="12" r="9" fill="none" stroke="#7C5CFF" stroke-width="4.5" stroke-linecap="round" pathLength="100" stroke-dasharray="86 100" transform="rotate(-90 12 12)"/></svg>
+            <div style="line-height:1.05"><div class="num" style="font-size:15px;font-weight:650">7h 12</div><div style="font-size:11px;color:var(--sleepInk)">Sleep</div></div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:center;gap:5px;margin-top:9px;font-size:12px;color:var(--muted)">
+          <svg class="ico" style="width:12px;height:12px;color:var(--recovery)"><use href="#i-bandage"/></svg>Phase 4 · Run · Day 88
+        </div>
+        <div class="crownhint"></div>
+      </div>
+    </div></div></div>
+    <div class="cap">
+      <div class="num">01 · Home</div>
+      <h3>Today at a glance</h3>
+      <div class="tags"><span class="tag"><svg><use href="#i-eye"/></svg>0 taps</span><span class="tag"><svg><use href="#i-crown"/></svg>Crown scrolls</span></div>
+      <p>The hero is a single ring labelled <b>Readiness</b>. Readiness (0–100) is computed on-device from last night's HRV against a 30-day baseline (50%), resting heart rate against baseline (25%) and sleep duration against need (25%), all read from HealthKit. The word "Ready" / "Moderate" / "Take it easy" always sits under the number.</p>
+      <ul>
+        <li><b>Turn the crown</b> to scroll to the readiness breakdown (HRV 58 ms, RHR 52 bpm, sleep 7 h 12 m), then to today's workout and water.</li>
+        <li><b>Tap a mini ring</b> for load or sleep detail. Load (strain token, blue) uses active energy from Apple Health.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 2. Daily check-in -->
+  <section class="shot">
+    <div class="stage"><div class="wz"><div class="watch">
+      <div class="band top"></div><div class="band bot"></div>
+      <div class="case"><div class="bezel"></div><div class="crown"></div><div class="sidebtn"></div></div>
+      <div class="screen">
+        <div class="sb"><span>Check-in</span><span class="t">8:12</span></div>
+        <div class="body">
+          <div class="wcard" style="padding:8px 10px 9px;box-shadow:inset 0 0 0 2px var(--recovery)">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span class="lbl">Pain</span>
+              <span style="display:flex;align-items:center;gap:3px;font-size:11px;color:var(--recovery);font-weight:600"><svg class="ico" style="width:11px;height:11px"><use href="#i-crown"/></svg>Crown</span></div>
+            <div style="display:flex;align-items:baseline;gap:6px;margin-top:1px">
+              <span class="num" style="font-size:44px;font-weight:700;line-height:1">2</span><span class="muted" style="font-size:15px;font-weight:600">/10</span>
+              <span style="margin-left:auto;font-size:14px;font-weight:650;color:var(--alert)">Mild</span>
+            </div>
+            <div style="display:flex;gap:2px;margin-top:7px">
+              <i style="flex:1;height:5px;border-radius:3px;background:var(--alert)"></i><i style="flex:1;height:5px;border-radius:3px;background:var(--alert)"></i>
+              <i style="flex:1;height:5px;border-radius:3px;background:rgba(255,107,129,.16)"></i><i style="flex:1;height:5px;border-radius:3px;background:rgba(255,107,129,.16)"></i><i style="flex:1;height:5px;border-radius:3px;background:rgba(255,107,129,.16)"></i><i style="flex:1;height:5px;border-radius:3px;background:rgba(255,107,129,.16)"></i><i style="flex:1;height:5px;border-radius:3px;background:rgba(255,107,129,.16)"></i><i style="flex:1;height:5px;border-radius:3px;background:rgba(255,107,129,.16)"></i><i style="flex:1;height:5px;border-radius:3px;background:rgba(255,107,129,.16)"></i><i style="flex:1;height:5px;border-radius:3px;background:rgba(255,107,129,.16)"></i>
+            </div>
+          </div>
+          <div class="lbl" style="margin:9px 2px 5px">Swelling</div>
+          <div style="display:flex;gap:4px">
+            <div class="wcard" style="flex:1;height:30px;display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--muted);background:var(--raised)">None</div>
+            <div style="flex:1;height:30px;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--onAccent);background:var(--water);border-radius:14px">Mild</div>
+            <div class="wcard" style="flex:1;height:30px;display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--muted);background:var(--raised)">Mod</div>
+            <div class="wcard" style="flex:1;height:30px;display:grid;place-items:center;font-size:12px;font-weight:600;color:var(--muted);background:var(--raised)">High</div>
+          </div>
+          <div class="btn primary" style="margin-top:10px"><svg><use href="#i-check"/></svg>Log</div>
+        </div>
+      </div>
+    </div></div></div>
+    <div class="cap">
+      <div class="num">02 · Check-in</div>
+      <h3>Pain &amp; swelling in 10 seconds</h3>
+      <div class="tags"><span class="tag"><svg><use href="#i-crown"/></svg>Crown input</span><span class="tag"><svg><use href="#i-hand"/></svg>1 tap to log</span><span class="tag"><svg><use href="#i-haptic"/></svg>Click per step</span></div>
+      <p>Opens pre-filled with yesterday's answers, so an unchanged day is a single tap on <b>Log</b>. The focused field has a green outline; the crown dials it with a detent haptic on every step.</p>
+      <ul>
+        <li><b>Crown</b> sets pain 0–10. The number, a 10-step bar and a word (None, Mild, Moderate, Severe) all change together, so colour is never the only signal.</li>
+        <li><b>Tap Swelling</b> to move crown focus there, or tap a segment directly.</li>
+        <li><b>Log</b> saves locally, plays a success haptic and returns to Home. Syncs to the Achilles tab on iPhone.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 3a. Workout -->
+  <section class="shot">
+    <div class="stage"><div class="wz"><div class="watch">
+      <div class="band top"></div><div class="band bot"></div>
+      <div class="case"><div class="bezel"></div><div class="crown"></div><div class="sidebtn"></div></div>
+      <div class="screen">
+        <div class="sb"><span style="color:var(--strain)">Train</span><span class="t">18:04</span></div>
+        <div class="body">
+          <div style="font-size:11px;color:var(--muted);font-weight:600;padding:0 2px">3 of 5 · Calf block</div>
+          <div style="font-size:16px;font-weight:650;line-height:1.2;margin:2px 2px 0">Single-leg heel raise</div>
+          <div style="display:flex;align-items:baseline;justify-content:space-between;margin:2px 2px 0">
+            <span class="num" style="font-size:44px;font-weight:700;line-height:1.05">3 × 12</span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;margin:3px 2px 0">
+            <span style="font-size:12px;font-weight:600">Set 2 of 3</span>
+            <span style="display:flex;gap:3px">
+              <i style="width:14px;height:14px;border-radius:7px;background:var(--recovery);display:grid;place-items:center"><svg style="width:9px;height:9px;color:var(--onAccent)"><use href="#i-check"/></svg></i>
+              <i style="width:14px;height:14px;border-radius:7px;box-shadow:inset 0 0 0 2px var(--strain)"></i>
+              <i style="width:14px;height:14px;border-radius:7px;box-shadow:inset 0 0 0 2px rgba(123,136,168,.5)"></i>
+            </span>
+          </div>
+          <div style="display:flex;align-items:center;gap:5px;margin:7px 2px 0;font-size:12px;color:var(--muted)">
+            <svg class="ico" style="width:12px;height:12px"><use href="#i-history"/></svg>Last: 3 × 10
+            <span style="margin-left:auto;display:inline-flex;align-items:center;gap:3px;font-size:11px;font-weight:700;color:var(--onAccent);background:var(--nutrition);padding:2px 7px;border-radius:9px"><svg style="width:10px;height:10px"><use href="#i-star"/></svg>PR at 12</span>
+          </div>
+          <div class="btn primary" style="margin-top:10px"><svg><use href="#i-check"/></svg>Done set</div>
+        </div>
+      </div>
+    </div></div></div>
+    <div class="cap">
+      <div class="num">03a · Train</div>
+      <h3>Today's workout, one exercise at a time</h3>
+      <div class="tags"><span class="tag"><svg><use href="#i-hand"/></svg>1 tap per set</span><span class="tag"><svg><use href="#i-crown"/></svg>Crown edits reps</span></div>
+      <p>Shows only the next thing to do: exercise, planned sets × reps, which set you are on, and what you did last time. A nutrition-gold <b>PR</b> badge says what would beat your best.</p>
+      <ul>
+        <li><b>Done set</b> logs the planned reps and starts the rest timer.</li>
+        <li><b>Did a different number?</b> Turn the crown before tapping to adjust reps; load edits stay on iPhone.</li>
+        <li><b>Swipe left</b> to skip the exercise.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 3b. Rest timer -->
+  <section class="shot">
+    <div class="stage"><div class="wz"><div class="watch">
+      <div class="band top"></div><div class="band bot"></div>
+      <div class="case"><div class="bezel"></div><div class="crown"></div><div class="sidebtn"></div></div>
+      <div class="screen">
+        <div class="sb"><span style="color:var(--strain)">Rest</span><span class="t">18:06</span></div>
+        <div class="center">
+          <div class="ring-wrap" style="width:120px;height:120px">
+            <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#00B4FF" stroke-opacity=".16" stroke-width="12"/>
+              <circle class="glow-b" cx="60" cy="60" r="52" fill="none" stroke="#00B4FF" stroke-width="12" stroke-linecap="round" pathLength="100" stroke-dasharray="70 100" transform="rotate(-90 60 60)"/></svg>
+            <div class="ring-center"><div class="num" style="font-size:38px;font-weight:700">1:24</div><div class="muted" style="font-size:12px;margin-top:4px">of 2:00</div></div>
+          </div>
+        </div>
+        <div style="text-align:center;font-size:12px;margin-top:6px"><span class="muted">Next</span> · Set 3 of 3 · 12 reps</div>
+        <div class="body" style="display:flex;gap:6px;margin-top:8px">
+          <div class="btn ghost" style="flex:1;height:36px;font-size:15px">+15 s</div>
+          <div class="btn ghost" style="flex:1;height:36px;font-size:15px">Skip</div>
+        </div>
+      </div>
+    </div></div></div>
+    <div class="cap">
+      <div class="num">03b · Train · rest state</div>
+      <h3>Rest timer</h3>
+      <div class="tags"><span class="tag"><svg><use href="#i-haptic"/></svg>Haptic at 0:10 and 0:00</span><span class="tag"><svg><use href="#i-eye"/></svg>Always-On safe</span></div>
+      <p>The load-blue ring drains as rest runs out. You can drop your wrist; a short tap at 10 seconds and a strong double tap at zero bring you back, and the app returns to the set screen on its own.</p>
+      <ul>
+        <li><b>+15 s</b> extends once per tap. <b>Skip</b> goes straight to the next set.</li>
+        <li>In Always-On the ring dims and the seconds update once a second.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 4. Run/walk -->
+  <section class="shot">
+    <div class="stage"><div class="wz"><div class="watch">
+      <div class="band top"></div><div class="band bot"></div>
+      <div class="case"><div class="bezel"></div><div class="crown"></div><div class="sidebtn"></div></div>
+      <div class="screen">
+        <div class="sb"><span style="color:var(--strain)">Run/Walk</span><span class="t">7:18</span></div>
+        <div class="body">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:0 2px">
+            <span style="display:inline-flex;align-items:center;gap:5px;background:var(--strain);color:var(--onAccent);font-weight:800;font-size:15px;letter-spacing:.06em;padding:4px 11px 4px 8px;border-radius:13px">
+              <svg style="width:16px;height:16px"><use href="#i-figure"/></svg>RUN</span>
+            <span style="font-size:12px;font-weight:600" class="muted">4 of 8</span>
+          </div>
+          <div class="num" style="font-size:56px;font-weight:700;line-height:1;margin:6px 2px 0;color:var(--strain)">1:32</div>
+          <div style="font-size:12px;margin:1px 2px 0" class="muted">left · then <b style="color:var(--text);font-weight:600">Walk 1:00</b></div>
+          <div style="display:flex;gap:2px;margin:8px 2px 0">
+            <i style="flex:3;height:5px;border-radius:3px;background:var(--strain)"></i><i style="flex:1;height:5px;border-radius:3px;background:#7B88A8"></i>
+            <i style="flex:3;height:5px;border-radius:3px;background:var(--strain)"></i><i style="flex:1;height:5px;border-radius:3px;background:#7B88A8"></i>
+            <i style="flex:3;height:5px;border-radius:3px;background:var(--strain)"></i><i style="flex:1;height:5px;border-radius:3px;background:#7B88A8"></i>
+            <i style="flex:3;height:5px;border-radius:3px;background:linear-gradient(90deg,var(--strain) 0 49%,rgba(0,180,255,.16) 49%)"></i><i style="flex:1;height:5px;border-radius:3px;background:rgba(123,136,168,.25)"></i>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin:10px 2px 0">
+            <div><div class="num" style="font-size:17px;font-weight:650">2.14</div><div style="font-size:11px" class="muted">km</div></div>
+            <div><div class="num" style="font-size:17px;font-weight:650;display:flex;align-items:center;gap:3px"><svg style="width:12px;height:12px;color:var(--alert)"><use href="#i-heart"/></svg>148</div><div style="font-size:11px" class="muted">bpm</div></div>
+            <div style="text-align:right"><div class="num" style="font-size:17px;font-weight:650">6:42</div><div style="font-size:11px" class="muted">/km</div></div>
+          </div>
+        </div>
+      </div>
+    </div></div></div>
+    <div class="cap">
+      <div class="num">04 · Run/walk</div>
+      <h3>Live interval run</h3>
+      <div class="tags"><span class="tag"><svg><use href="#i-haptic"/></svg>Haptic cues</span><span class="tag"><svg><use href="#i-loc"/></svg>Watch GPS</span><span class="tag"><svg><use href="#i-sync"/></svg>Works without iPhone</span></div>
+      <p>One hero: time left in the current interval. The capsule says <b>RUN</b> or <b>WALK</b> in words and with a figure icon; walk turns the capsule grey-white, so colour is not the only cue. The segment bar shows the whole plan (8 intervals).</p>
+      <ul>
+        <li><b>Haptics replace the phone's voice cues:</b> three light taps at 3-2-1, then a long "start" tap at each switch. Voice plays only if AirPods are connected.</li>
+        <li><b>Swipe right</b> for Pause / End / Water lock; <b>swipe left</b> for Now Playing.</li>
+        <li>Saved as an HKWorkout (outdoor run, with route) and mirrored to the Train tab.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 5. Water -->
+  <section class="shot">
+    <div class="stage"><div class="wz"><div class="watch">
+      <div class="band top"></div><div class="band bot"></div>
+      <div class="case"><div class="bezel"></div><div class="crown"></div><div class="sidebtn"></div></div>
+      <div class="screen">
+        <div class="sb"><span style="color:var(--water)">Water</span><span class="t">13:20</span></div>
+        <div class="center">
+          <div class="ring-wrap" style="width:120px;height:120px">
+            <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="none" stroke="#4DE8FF" stroke-opacity=".16" stroke-width="13"/>
+              <circle class="glow-w" cx="60" cy="60" r="52" fill="none" stroke="#4DE8FF" stroke-width="13" stroke-linecap="round" pathLength="100" stroke-dasharray="65 100" transform="rotate(-90 60 60)"/></svg>
+            <div class="ring-center">
+              <svg style="width:14px;height:14px;color:var(--water)"><use href="#i-drop"/></svg>
+              <div class="num" style="font-size:36px;font-weight:700;margin-top:2px">72</div><div class="muted" style="font-size:12px;margin-top:3px">of 110 oz</div></div>
+          </div>
+        </div>
+        <div class="body" style="display:flex;gap:6px;margin-top:9px">
+          <div class="btn" style="flex:1;height:44px;border-radius:22px;background:rgba(77,232,255,.16);color:var(--water);font-size:16px">+8 oz</div>
+          <div class="btn" style="flex:1;height:44px;border-radius:22px;background:rgba(77,232,255,.16);color:var(--water);font-size:16px">+16 oz</div>
+        </div>
+        <div style="text-align:center;font-size:11px;margin-top:6px" class="muted">last added 40 min ago</div>
+      </div>
+    </div></div></div>
+    <div class="cap">
+      <div class="num">05 · Water</div>
+      <h3>Quick-add water</h3>
+      <div class="tags"><span class="tag"><svg><use href="#i-hand"/></svg>1 tap</span><span class="tag"><svg><use href="#i-haptic"/></svg>Success tap</span></div>
+      <p>Two big buttons and a progress ring. Each tap adds instantly, animates the ring and writes to HealthKit dietary water (stored in fl oz). Reaching the goal plays a celebratory haptic and the ring closes with a full glow.</p>
+      <ul>
+        <li><b>Undo</b> appears for 5 seconds as a small capsule after each add.</li>
+        <li>The goal (110 oz) is set on iPhone in Fuel; the watch never asks for it.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 6. Milestone / phase -->
+  <section class="shot">
+    <div class="stage"><div class="wz"><div class="watch">
+      <div class="band top"></div><div class="band bot"></div>
+      <div class="case"><div class="bezel"></div><div class="crown"></div><div class="sidebtn"></div></div>
+      <div class="screen">
+        <div class="sb"><span style="color:var(--recovery)">Achilles</span><span class="t">9:41</span></div>
+        <div class="body">
+          <div style="padding:0 2px;display:flex;align-items:center;gap:6px">
+            <span style="font-size:11px;font-weight:700;letter-spacing:.04em;color:var(--onAccent);background:var(--recovery);padding:2px 8px;border-radius:9px">PHASE 4</span>
+            <span style="font-size:13px;font-weight:600">Run</span>
+          </div>
+          <div style="display:flex;align-items:baseline;gap:6px;margin:4px 2px 0">
+            <span class="num" style="font-size:54px;font-weight:700;line-height:1">88</span>
+            <span style="font-size:13px;line-height:1.15" class="muted">days since<br>surgery</span>
+          </div>
+          <div style="display:flex;gap:3px;margin:8px 2px 0">
+            <i style="flex:2;height:6px;border-radius:3px;background:rgba(0,245,160,.55)"></i>
+            <i style="flex:4;height:6px;border-radius:3px;background:rgba(0,245,160,.55)"></i>
+            <i style="flex:6;height:6px;border-radius:3px;background:rgba(0,245,160,.55)"></i>
+            <i style="flex:8;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--recovery) 0 8%,rgba(0,245,160,.16) 8%)"></i>
+            <i style="flex:4;height:6px;border-radius:3px;background:rgba(0,245,160,.16)"></i>
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:10.5px;margin:3px 2px 0" class="muted"><span>Wk 0</span><span style="color:var(--text);font-weight:600">Wk 12.6</span><span>20+</span></div>
+          <div class="wcard" style="margin-top:8px;padding:8px 10px;display:flex;align-items:center;gap:8px">
+            <svg style="width:16px;height:16px;color:var(--nutrition);flex:none"><use href="#i-flag"/></svg>
+            <div style="line-height:1.2;min-width:0">
+              <div style="font-size:11px" class="muted">Next milestone · ~5 days</div>
+              <div style="font-size:13px;font-weight:600">Single-leg heel raise × 10</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div></div></div>
+    <div class="cap">
+      <div class="num">06 · Achilles</div>
+      <h3>Phase &amp; milestone glance</h3>
+      <div class="tags"><span class="tag"><svg><use href="#i-eye"/></svg>Read-only</span><span class="tag"><svg><use href="#i-hand"/></svg>2 taps to tick off</span></div>
+      <p>Days since surgery is the hero, because it is the number the owner thinks in. Below it, the five rehab phases (Protect, Load, Strength, Run, Sport) as a proportional bar with the current week marked, and the single next milestone.</p>
+      <ul>
+        <li><b>Tap the milestone</b>, then <b>Done</b>, to tick it off (2 taps). Everything else, including adding milestones, stays on iPhone.</li>
+        <li><b>Crown</b> scrolls to the 7-day pain and swelling sparkline.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 7a. Watch face with complications -->
+  <section class="shot">
+    <div class="stage"><div class="wz"><div class="watch">
+      <div class="band top"></div><div class="band bot"></div>
+      <div class="case"><div class="bezel"></div><div class="crown"></div><div class="sidebtn"></div></div>
+      <div class="screen">
+        <!-- corner: water -->
+        <svg width="70" height="70" viewBox="0 0 70 70" style="position:absolute;left:0;top:0">
+          <path d="M9 50 A41 41 0 0 1 50 9" fill="none" stroke="#4DE8FF" stroke-opacity=".16" stroke-width="5" stroke-linecap="round"/>
+          <path d="M9 50 A41 41 0 0 1 28.6 15" fill="none" stroke="#4DE8FF" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+        <div style="position:absolute;left:21px;top:22px;transform:rotate(-45deg);transform-origin:left top;font-size:0"></div>
+        <div style="position:absolute;left:24px;top:24px;display:flex;align-items:center;gap:2px;font-size:12px;font-weight:700;color:var(--water)" class="num">
+          <svg style="width:10px;height:10px"><use href="#i-drop"/></svg>72oz</div>
+        <!-- time -->
+        <div class="num" style="position:absolute;right:20px;top:12px;font-size:44px;font-weight:600;letter-spacing:-.03em">9:41</div>
+        <div style="position:absolute;right:22px;top:60px;font-size:12px;font-weight:600;color:var(--recovery)">FRI 4</div>
+        <!-- rectangular -->
+        <div style="position:absolute;left:12px;right:12px;top:84px;height:66px;border-radius:14px;background:var(--card);padding:8px 10px">
+          <div style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--recovery);letter-spacing:.03em"><svg style="width:12px;height:12px"><use href="#i-bandage"/></svg>ACHILLES</div>
+          <div style="font-size:15px;font-weight:650;margin-top:3px">Phase 4 · Day 88</div>
+          <div style="font-size:13px;margin-top:2px"><span class="muted">Pain</span> <b class="num" style="font-weight:650">2</b> <span style="color:var(--alert);font-weight:600">Mild</span> <span class="muted">· Swelling</span> <span style="color:var(--water);font-weight:600">Low</span></div>
+        </div>
+        <!-- bottom circulars -->
+        <div style="position:absolute;left:14px;right:14px;top:162px;display:flex;justify-content:space-between">
+          <div style="position:relative;width:54px;height:54px;border-radius:27px;background:var(--card);display:grid;place-items:center">
+            <svg width="54" height="54" viewBox="0 0 54 54" style="position:absolute;inset:0"><circle cx="27" cy="27" r="21" fill="none" stroke="#00F5A0" stroke-opacity=".16" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="75 100" transform="rotate(135 27 27)"/><circle cx="27" cy="27" r="21" fill="none" stroke="#00F5A0" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="54 100" transform="rotate(135 27 27)"/></svg>
+            <div style="text-align:center;line-height:1;margin-top:3px"><div class="num" style="font-size:17px;font-weight:700">72</div><div style="font-size:8.5px;color:var(--recovery);font-weight:700;margin-top:1px">READY</div></div>
+          </div>
+          <div style="position:relative;width:54px;height:54px;border-radius:27px;background:var(--card);display:grid;place-items:center">
+            <svg width="54" height="54" viewBox="0 0 54 54" style="position:absolute;inset:0"><circle cx="27" cy="27" r="21" fill="none" stroke="#7C5CFF" stroke-opacity=".16" stroke-width="5"/><circle cx="27" cy="27" r="21" fill="none" stroke="#7C5CFF" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="86 100" transform="rotate(-90 27 27)"/></svg>
+            <div style="text-align:center;line-height:1"><svg style="width:10px;height:10px;color:var(--sleepInk)"><use href="#i-moon"/></svg><div class="num" style="font-size:13px;font-weight:700">7:12</div></div>
+          </div>
+          <div style="position:relative;width:54px;height:54px;border-radius:27px;background:var(--card);display:grid;place-items:center">
+            <div style="text-align:center;line-height:1"><svg style="width:16px;height:16px;color:var(--strain)"><use href="#i-figure"/></svg><div style="font-size:10px;font-weight:700;margin-top:2px">6 PM</div></div>
+          </div>
+        </div>
+      </div>
+    </div></div></div>
+    <div class="cap">
+      <div class="num">07a · Complications</div>
+      <h3>On the watch face</h3>
+      <div class="tags"><span class="tag"><svg><use href="#i-hand"/></svg>1 tap opens screen</span><span class="tag"><svg><use href="#i-sync"/></svg>WidgetKit timeline</span></div>
+      <p>A Modular-style face with Achilles in every slot: a <b>corner</b> water gauge, a <b>rectangular</b> phase / day / pain summary, and <b>circular</b> readiness gauge, sleep ring and next workout time.</p>
+      <ul>
+        <li>Each complication deep-links to its screen: readiness to Home, water to Water, the figure to today's workout.</li>
+        <li>Timelines reload after every log and when new HealthKit sleep or HRV samples arrive.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 7b. Smart Stack -->
+  <section class="shot">
+    <div class="stage"><div class="wz"><div class="watch">
+      <div class="band top"></div><div class="band bot"></div>
+      <div class="case"><div class="bezel"></div><div class="crown"></div><div class="sidebtn"></div></div>
+      <div class="screen">
+        <div class="num" style="position:absolute;right:22px;top:12px;font-size:30px;font-weight:600">17:42</div>
+        <div style="position:absolute;left:22px;top:22px;font-size:12px;font-weight:600;color:var(--muted)">Fri 4</div>
+        <div style="position:absolute;left:10px;right:10px;top:56px;height:118px;border-radius:22px;background:var(--card);padding:11px 13px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)">
+          <div style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--strain);letter-spacing:.03em"><svg style="width:12px;height:12px"><use href="#i-dumbbell"/></svg>NEXT WORKOUT</div>
+          <div style="font-size:17px;font-weight:650;margin-top:5px;line-height:1.15">Calf block + bike</div>
+          <div style="font-size:12px;margin-top:3px" class="muted">5 exercises · ~35 min</div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:9px">
+            <div><span class="num" style="font-size:22px;font-weight:700">6:00</span> <span style="font-size:12px;font-weight:600" class="muted">PM</span></div>
+            <div style="width:34px;height:34px;border-radius:17px;background:var(--recovery);display:grid;place-items:center"><svg style="width:16px;height:16px;color:var(--onAccent)"><use href="#i-chev"/></svg></div>
+          </div>
+        </div>
+        <!-- peeking next widget -->
+        <div style="position:absolute;left:18px;right:18px;top:182px;height:70px;border-radius:20px;background:var(--card);opacity:.6;padding:10px 12px">
+          <div style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--recovery);letter-spacing:.03em">READINESS</div>
+          <div style="font-size:14px;font-weight:600;margin-top:2px"><span class="num">72</span> Ready</div>
+        </div>
+      </div>
+    </div></div></div>
+    <div class="cap">
+      <div class="num">07b · Smart Stack</div>
+      <h3>Smart Stack widget</h3>
+      <div class="tags"><span class="tag"><svg><use href="#i-crown"/></svg>Crown from face</span><span class="tag"><svg><use href="#i-hand"/></svg>1 tap to start</span></div>
+      <p>Turning the crown up from any face shows the stack. The Achilles widget is relevance-ranked: next workout an hour before it is scheduled, the check-in widget in the evening, readiness in the morning.</p>
+      <ul>
+        <li><b>Tap the green arrow</b> to open today's workout on its first set.</li>
+        <li>A second Achilles widget (readiness) peeks below; widgets never repeat the same metric.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 8. Notification -->
+  <section class="shot">
+    <div class="stage"><div class="wz"><div class="watch">
+      <div class="band top"></div><div class="band bot"></div>
+      <div class="case"><div class="bezel"></div><div class="crown"></div><div class="sidebtn"></div></div>
+      <div class="screen">
+        <div style="display:flex;align-items:center;gap:7px;padding:14px 18px 0 20px">
+          <div style="width:26px;height:26px;border-radius:13px;background:#0F1626;display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--recovery)"><svg style="width:13px;height:13px;color:var(--recovery)"><use href="#i-bandage"/></svg></div>
+          <span style="font-size:11px;font-weight:700;letter-spacing:.05em" class="muted">ACHILLES</span>
+          <span style="margin-left:auto;font-size:11px" class="muted">now</span>
+        </div>
+        <div class="body" style="padding:0 14px">
+          <div style="font-size:16px;font-weight:650;margin-top:8px">Evening check-in</div>
+          <div style="font-size:13px;line-height:1.3;margin-top:3px;color:#C7D0E6">How's the tendon tonight? Pain and swelling take 10 seconds.</div>
+          <div class="btn primary" style="margin-top:10px;height:38px;font-size:15px">Check in</div>
+          <div class="btn ghost" style="margin-top:6px;height:38px;font-size:15px">In 1 hour</div>
+          <div class="btn ghost" style="margin-top:6px;height:38px;font-size:15px">Dismiss</div>
+        </div>
+      </div>
+    </div></div></div>
+    <div class="cap">
+      <div class="num">08 · Notification</div>
+      <h3>Evening check-in reminder</h3>
+      <div class="tags"><span class="tag"><svg><use href="#i-haptic"/></svg>Gentle haptic</span><span class="tag"><svg><use href="#i-hand"/></svg>2 taps to log</span></div>
+      <p>Fires at 8 pm only if today's check-in is missing (scheduled from iPhone, delivered locally on the watch). Long Look with three actions; the crown scrolls to Dismiss.</p>
+      <ul>
+        <li><b>Check in</b> opens screen 02 pre-filled, so Check in → Log is the whole flow.</li>
+        <li><b>In 1 hour</b> snoozes once. Morning and post-run reminders use the same layout.</li>
+      </ul>
+    </div>
+  </section>
+
+</div>
+
+<div class="sec-head"><h2>Complication families</h2><p>Specimens at 1.5×, on true black.</p></div>
+<div class="comp-strip">
+  <div class="comp">
+    <div class="tile"><div class="wz" style="zoom:1.5">
+      <div style="position:relative;width:54px;height:54px;border-radius:27px;background:var(--card);display:grid;place-items:center">
+        <svg width="54" height="54" viewBox="0 0 54 54" style="position:absolute;inset:0"><circle cx="27" cy="27" r="21" fill="none" stroke="#00F5A0" stroke-opacity=".16" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="75 100" transform="rotate(135 27 27)"/><circle class="glow-g" cx="27" cy="27" r="21" fill="none" stroke="#00F5A0" stroke-width="5" stroke-linecap="round" pathLength="100" stroke-dasharray="54 100" transform="rotate(135 27 27)"/></svg>
+        <div style="text-align:center;line-height:1;margin-top:3px"><div class="num" style="font-size:17px;font-weight:700">72</div><div style="font-size:8.5px;color:var(--recovery);font-weight:700;margin-top:1px">READY</div></div>
+      </div></div></div>
+    <h4>Circular · readiness gauge</h4>
+    <p>Open 270° gauge, score in the middle and the word under it. accessoryCircular.</p>
+  </div>
+  <div class="comp">
+    <div class="tile"><div style="zoom:1.5;position:relative;width:96px;height:80px;background:#000;border-radius:26px 0 0 0;overflow:hidden">
+      <svg width="70" height="70" viewBox="0 0 70 70" style="position:absolute;left:0;top:0">
+        <path d="M9 50 A41 41 0 0 1 50 9" fill="none" stroke="#4DE8FF" stroke-opacity=".16" stroke-width="5" stroke-linecap="round"/>
+        <path class="glow-w" d="M9 50 A41 41 0 0 1 28.6 15" fill="none" stroke="#4DE8FF" stroke-width="5" stroke-linecap="round"/></svg>
+      <div class="num" style="position:absolute;left:24px;top:24px;display:flex;align-items:center;gap:2px;font-size:12px;font-weight:700;color:var(--water)"><svg style="width:10px;height:10px"><use href="#i-drop"/></svg>72oz</div>
+    </div></div>
+    <h4>Corner · water</h4>
+    <p>Gauge follows the screen curve; 72 of 110 oz. Tap adds 8 oz after a confirm.</p>
+  </div>
+  <div class="comp">
+    <div class="tile"><div style="zoom:1.2;width:184px;height:66px;border-radius:14px;background:var(--card);padding:8px 10px">
+      <div style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--recovery);letter-spacing:.03em"><svg style="width:12px;height:12px"><use href="#i-bandage"/></svg>ACHILLES</div>
+      <div style="font-size:15px;font-weight:650;margin-top:3px">Phase 4 · Day 88</div>
+      <div style="font-size:13px;margin-top:2px"><span class="muted">Pain</span> <b class="num" style="font-weight:650">2</b> <span style="color:var(--alert);font-weight:600">Mild</span> <span class="muted">· Swell</span> <span style="color:var(--water);font-weight:600">Low</span></div>
+    </div></div>
+    <h4>Rectangular · phase summary</h4>
+    <p>Phase, day since surgery, last pain and swelling, each with a word. accessoryRectangular.</p>
+  </div>
+  <div class="comp">
+    <div class="tile"><div style="zoom:1.05;width:188px;height:100px;border-radius:20px;background:var(--card);padding:10px 12px">
+      <div style="display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:var(--strain);letter-spacing:.03em"><svg style="width:12px;height:12px"><use href="#i-dumbbell"/></svg>NEXT WORKOUT</div>
+      <div style="font-size:16px;font-weight:650;margin-top:4px">Calf block + bike</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:6px">
+        <div><span class="num" style="font-size:20px;font-weight:700">6:00</span> <span style="font-size:12px" class="muted">PM · 35 min</span></div>
+        <div style="width:30px;height:30px;border-radius:15px;background:var(--recovery);display:grid;place-items:center"><svg style="width:14px;height:14px;color:var(--onAccent)"><use href="#i-chev"/></svg></div>
+      </div>
+    </div></div>
+    <h4>Smart Stack · next workout</h4>
+    <p>Relevance-ranked widget; one tap starts the session on the watch.</p>
+  </div>
+</div>
+
+<footer>
+  Achilles · watchOS concept mockups. Static HTML, no external resources. Data shown is invented for illustration. Implementation notes: SwiftUI for watchOS 11+, HealthKit (HRV SDNN, resting heart rate, sleep analysis, active energy, dietary water, HKWorkout with route), WidgetKit for complications and Smart Stack, WatchConnectivity <code style="font-family:ui-monospace,Menlo,monospace">transferUserInfo</code> for queued, offline-safe sync to the iPhone store.
+</footer>
+
+</div>
+
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="vTitle">
+  <div class="v-bar">
+    <button class="v-btn" id="vClose" aria-label="Close">✕</button>
+    <div class="v-title" id="vTitle"></div>
+    <button class="v-btn" id="vOut" aria-label="Zoom out">−</button>
+    <span class="v-zoom" id="vZoom">100%</span>
+    <button class="v-btn" id="vIn" aria-label="Zoom in">+</button>
+  </div>
+  <div class="v-pane" id="vPane"><div class="v-inner" id="vInner"></div></div>
+  <div class="v-foot">
+    <button class="v-btn" id="vPrev">‹ Prev</button>
+    <span class="v-zoom" id="vCount"></span>
+    <button class="v-btn" id="vNext">Next ›</button>
+  </div>
+</div>
+<script>
+{
+  const stages = [...document.querySelectorAll('.stage, .comp .tile')];
+  const titleOf = el => {
+    const box = el.closest('.shot, .comp');
+    const h = box && box.querySelector('h3, h4');
+    return h ? h.textContent.trim() : 'Watch screen';
+  };
+  // Fit each watch to its column on narrow screens (up to 1.9x on wide phones).
+  const fit = () => {
+    document.querySelectorAll('.stage > .wz').forEach(w => {
+      const avail = w.parentElement.clientWidth - 12;
+      w.style.zoom = Math.max(1, Math.min(1.9, avail / 236)).toFixed(3);
+    });
+  };
+  const ro = new ResizeObserver(fit);
+  ro.observe(document.body);
+
+  const V = document.getElementById('viewer'), pane = document.getElementById('vPane'), inner = document.getElementById('vInner');
+  const vTitle = document.getElementById('vTitle'), vZoom = document.getElementById('vZoom'), vCount = document.getElementById('vCount');
+  const prev = document.getElementById('vPrev'), next = document.getElementById('vNext');
+  let idx = 0, base = 1, level = 1, lastFocus = null;
+  const levels = [1, 1.5, 2, 3, 4];
+
+  const apply = () => {
+    const node = inner.firstElementChild;
+    if (node) node.style.zoom = (base * level).toFixed(3);
+    vZoom.textContent = Math.round(level * 100) + '%';
+  };
+  const show = i => {
+    idx = (i + stages.length) % stages.length;
+    const src = stages[idx];
+    const clone = (src.querySelector('.wz') || src.firstElementChild).cloneNode(true);
+    const isWatch = !!src.querySelector('.watch');
+    const w = isWatch ? 236 : 200, h = isWatch ? 344 : 120;
+    inner.replaceChildren(clone);
+    base = Math.max(1, Math.min((pane.clientWidth - 48) / w, (pane.clientHeight - 48) / h));
+    level = 1; apply();
+    vTitle.textContent = titleOf(src);
+    vCount.textContent = (idx + 1) + ' of ' + stages.length;
+    pane.scrollTo(0, 0);
+  };
+  const open = i => { lastFocus = document.activeElement; V.classList.add('open'); document.body.classList.add('v-lock'); show(i); document.getElementById('vClose').focus(); };
+  const close = () => { V.classList.remove('open'); document.body.classList.remove('v-lock'); inner.replaceChildren(); if (lastFocus) lastFocus.focus(); };
+  const zoomBy = d => {
+    const j = Math.max(0, Math.min(levels.length - 1, levels.indexOf(level) + d));
+    const cx = (pane.scrollLeft + pane.clientWidth / 2) / pane.scrollWidth, cy = (pane.scrollTop + pane.clientHeight / 2) / pane.scrollHeight;
+    level = levels[j]; apply();
+    pane.scrollLeft = cx * pane.scrollWidth - pane.clientWidth / 2;
+    pane.scrollTop = cy * pane.scrollHeight - pane.clientHeight / 2;
+  };
+
+  stages.forEach((s, i) => {
+    s.tabIndex = 0; s.setAttribute('role', 'button'); s.setAttribute('aria-label', 'Open ' + titleOf(s) + ' full screen');
+    if (s.classList.contains('stage')) { const t = document.createElement('span'); t.className = 'hint'; t.textContent = 'Tap to zoom'; s.appendChild(t); }
+    s.addEventListener('click', () => open(i));
+    s.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(i); } });
+  });
+  document.getElementById('vClose').addEventListener('click', close);
+  document.getElementById('vIn').addEventListener('click', () => zoomBy(1));
+  document.getElementById('vOut').addEventListener('click', () => zoomBy(-1));
+  prev.addEventListener('click', () => show(idx - 1));
+  next.addEventListener('click', () => show(idx + 1));
+  // Double-tap the watch to zoom in, then back out.
+  let lastTap = 0;
+  pane.addEventListener('click', () => { const t = Date.now(); if (t - lastTap < 320) zoomBy(level >= 3 ? -9 : 1); lastTap = t; });
+  // Swipe left/right to change screens when not zoomed in.
+  let sx = null, sy = null;
+  pane.addEventListener('touchstart', e => { if (e.touches.length === 1) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; } else sx = null; }, { passive: true });
+  pane.addEventListener('touchend', e => {
+    if (sx === null || level !== 1) return;
+    const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) show(idx + (dx < 0 ? 1 : -1));
+    sx = null;
+  });
+  document.addEventListener('keydown', e => {
+    if (!V.classList.contains('open')) return;
+    if (e.key === 'Escape') close();
+    else if (e.key === 'ArrowRight') show(idx + 1);
+    else if (e.key === 'ArrowLeft') show(idx - 1);
+    else if (e.key === '+' || e.key === '=') zoomBy(1);
+    else if (e.key === '-') zoomBy(-1);
+  });
+  window.addEventListener('resize', () => { if (V.classList.contains('open')) show(idx); });
+}
+</script>
+</body>
+</html>

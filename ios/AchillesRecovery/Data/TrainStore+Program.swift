@@ -68,3 +68,13 @@ extension TrainStore {
         }
     }
 }
+
+extension TrainStore {
+    /// Starts a scheduled item from another tab. Loads first, so a workout in progress is kept and a failed load starts nothing.
+    func startScheduled(_ item: ScheduleItem) async {
+        errorMessage = nil
+        await load()
+        guard errorMessage == nil else { return }
+        await startSession(from: item)
+    }
+}

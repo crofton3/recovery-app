@@ -39,6 +39,8 @@ final class TrainStore {
     /// Finished workouts, newest first.
     var history: [HistoryEntry] = []
     var historyLoaded = false
+    /// Workouts Apple Health recorded outside this app, by date.
+    var healthWorkouts: [String: [HealthWorkout]] = [:]
     /// Earliest date (yyyy-MM-dd) the history covers.
     var historySince: String?
     /// Shown after Finish so it is clear the workout was saved.
@@ -189,14 +191,6 @@ final class TrainStore {
         } catch { errorMessage = error.localizedDescription }
     }
 
-    /// Starts a scheduled item from another tab. Loads first, so a workout in progress is kept and a failed load starts nothing.
-    func startScheduled(_ item: ScheduleItem) async {
-        errorMessage = nil
-        await load()
-        guard errorMessage == nil else { return }
-        await startSession(from: item)
-    }
-
     func addExercise(_ ex: Exercise) async {
         guard let session, !finishing, !blocks.contains(where: { $0.id == ex.id }) else { return }
         let block = await buildBlock(ex, sessionId: session.id, existing: [])
@@ -230,7 +224,9 @@ final class TrainStore {
         defer { finishing = false }
         do {
             try await saveObservations()
-            try await API.patch("workout_sessions", id: session.id, SessionComplete(completedAt: ISO8601DateFormatter().string(from: Date())))
+            let completedAt = Date()
+            try await API.patch("workout_sessions", id: session.id, SessionComplete(completedAt: ISO8601DateFormatter().string(from: completedAt)))
+            HealthWriter.shared.save(session: session, completedAt: completedAt)
             let done = blocks.reduce(0) { $0 + $1.sets.filter(\.done).count }
             self.session = nil
             blocks = []
