@@ -24,6 +24,7 @@ struct WorkoutView: View {
         }
         .containerBackground(Aurora.watchBg, for: .navigation)
         .navigationTitle("Workout")
+        .navigationBarTitleDisplayMode(.inline)
         .tint(Aurora.strain)
     }
 

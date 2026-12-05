@@ -77,6 +77,6 @@ jobs:
         run: |
           for f in shots/*.png; do
             echo "BEGIN-PNG $(basename "$f")"
-            base64 < "$f"
+            base64 < "$f" | fold -w 120
             echo "END-PNG"
           done

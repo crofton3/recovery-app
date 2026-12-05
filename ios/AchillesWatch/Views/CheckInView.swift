@@ -25,6 +25,7 @@ struct CheckInView: View {
         }
         .containerBackground(Aurora.watchBg, for: .navigation)
         .navigationTitle("Check-in")
+        .navigationBarTitleDisplayMode(.inline)
         .tint(Aurora.alert)
         .onAppear {
             if let s = store.today { pain = Double(s.pain ?? 0); swelling = Double(s.swelling ?? 0) }

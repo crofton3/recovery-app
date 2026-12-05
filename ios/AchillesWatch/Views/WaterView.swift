@@ -21,6 +21,7 @@ struct WaterView: View {
         }
         .containerBackground(Aurora.watchBg, for: .navigation)
         .navigationTitle("Water")
+        .navigationBarTitleDisplayMode(.inline)
         .tint(Aurora.water)
     }
 

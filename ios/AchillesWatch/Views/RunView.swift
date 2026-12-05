@@ -29,6 +29,7 @@ struct RunView: View {
         }
         .containerBackground(Aurora.watchBg, for: .navigation)
         .navigationTitle("Run/Walk")
+        .navigationBarTitleDisplayMode(.inline)
         .tint(Aurora.strain)
     }
 
