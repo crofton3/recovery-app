@@ -1,0 +1,74 @@
+name: Watch screenshots
+
+# Builds the Watch app, launches it in a watchOS simulator with sample data, and uploads a screenshot of each screen.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/watch-screenshots.yml
+      - ios/AchillesWatch/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  screenshots:
+    name: Watch screenshots
+    runs-on: macos-15
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Use placeholder secrets
+        run: cp AchillesRecovery/Config/Secrets.example.swift.txt AchillesRecovery/Config/Secrets.swift
+      - name: Generate project
+        run: xcodegen generate
+      - name: Show available runtimes
+        run: |
+          xcodebuild -showsdks | grep -i watch || true
+          xcrun simctl list runtimes
+      - name: Download the watchOS simulator runtime if it is missing
+        run: |
+          if ! xcrun simctl list runtimes | grep -qi "watchOS"; then
+            xcodebuild -downloadPlatform watchOS
+          fi
+          xcrun simctl list runtimes
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project AchillesRecovery.xcodeproj \
+            -scheme AchillesRecovery \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO | tail -20
+          find build/Build/Products -maxdepth 2 -name '*.app'
+      - name: Boot a watch simulator and take screenshots
+        run: |
+          set -eux
+          RUNTIME=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.platform=="watchOS" and .isAvailable)] | last | .identifier')
+          TYPE=$(xcrun simctl list devicetypes -j | jq -r '[.devicetypes[] | select(.name | test("Apple Watch Series"))] | last | .identifier')
+          WATCH=$(xcrun simctl create demo-watch "$TYPE" "$RUNTIME")
+          xcrun simctl boot "$WATCH"
+          xcrun simctl bootstatus "$WATCH" -b
+          APP=$(find build/Build/Products -name AchillesWatch.app -path '*watchsimulator*' | head -1)
+          xcrun simctl install "$WATCH" "$APP"
+          mkdir -p shots
+          for screen in today checkin water milestone workout workout-set run; do
+            xcrun simctl terminate "$WATCH" com.example.AchillesRecovery.watchkitapp || true
+            xcrun simctl launch "$WATCH" com.example.AchillesRecovery.watchkitapp -demoScreen "$screen"
+            sleep 6
+            xcrun simctl io "$WATCH" screenshot "shots/$screen.png"
+          done
+          ls -la shots
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: watch-screenshots
+          path: ios/shots

@@ -40,6 +40,12 @@ final class WatchStore: NSObject {
         super.init()
         lift = UserDefaults.standard.data(forKey: Self.liftKey).flatMap { try? JSONDecoder().decode(LiftProgress.self, from: $0) }
         snapshot = WatchSnapshotStore.load()
+        #if DEBUG
+        if DemoLaunch.screen != nil {
+            snapshot = DemoLaunch.snapshot
+            lift = DemoLaunch.screen == "workout-set" ? DemoLaunch.liftInProgress : nil
+        }
+        #endif
     }
 
     /// Today's values, with anything from an earlier day cleared.
@@ -48,6 +54,9 @@ final class WatchStore: NSObject {
     private var session: WCSession? { WCSession.isSupported() ? WCSession.default : nil }
 
     func start() {
+        #if DEBUG
+        if DemoLaunch.screen != nil { return }
+        #endif
         guard let session else { return }
         session.delegate = self
         session.activate()
