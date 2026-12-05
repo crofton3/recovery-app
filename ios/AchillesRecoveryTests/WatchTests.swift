@@ -56,8 +56,10 @@ struct WatchSnapshotTests {
     @Test func aRepeatedDeliveryIsSavedOnce() {
         var ledger = WatchWriteLedger()
         let id = UUID()
-        #expect(ledger.claim(id))
-        #expect(!ledger.claim(id))
+        let first = ledger.claim(id)
+        let second = ledger.claim(id)
+        #expect(first)
+        #expect(!second)
         #expect(ledger.contains(id))
         for _ in 0..<(WatchWriteLedger.limit + 10) { _ = ledger.claim(UUID()) }
         #expect(ledger.seen.count == WatchWriteLedger.limit)

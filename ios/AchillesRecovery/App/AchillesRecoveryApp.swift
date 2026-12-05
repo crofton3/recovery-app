@@ -89,7 +89,10 @@ struct RootView: View {
 
     /// Changes whenever something the Watch shows changes.
     private var watchSignature: String {
-        "\(store.today?.score ?? -1)|\(store.today?.load ?? -1)|\(store.today?.sleepPerformance ?? -1)|\(store.waterOz)|\(store.pain)|\(store.swelling)|\(store.achillesLogged)|\(achilles.phase)|\(achilles.milestones.filter { $0.doneAt != nil }.count)|\(store.schedule.count)"
+        let today = store.today
+        let scores = [today?.score ?? -1, today?.load ?? -1, today?.sleepPerformance ?? -1]
+        let milestonesDone = achilles.milestones.filter { $0.doneAt != nil }.count
+        return "\(scores)|\(store.waterOz)|\(store.pain)|\(store.swelling)|\(store.achillesLogged)|\(achilles.phase)|\(milestonesDone)|\(store.schedule.count)"
     }
 
     var body: some View {
