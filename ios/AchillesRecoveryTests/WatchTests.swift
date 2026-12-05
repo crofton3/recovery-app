@@ -117,7 +117,7 @@ struct WatchSnapshotBuilderTests {
     }
 }
 
-/// The phone saving what the Watch logged, against demo data. The demo seed has today's lower-body workout open, with two of three leg press sets done.
+/// The phone saving what the Watch logged, against demo data.
 @MainActor
 @Suite(.serialized)
 struct WatchWriteTests {
@@ -127,22 +127,26 @@ struct WatchWriteTests {
         defer { UserDefaults.standard.removeObject(forKey: "demoMode") }
         let train = TrainStore()
         await train.load()
-        let legPress = try #require(train.blocks.first)
-        let before = legPress.sets.count
-        #expect(legPress.sets.map(\.done) == [true, true, false])
+        // Other tests share the demo data, so open a workout if none is open rather than relying on the seed.
+        let item = try #require(train.weekSchedule.first { !($0.plan ?? []).isEmpty })
+        #expect(await train.startFromWatch(scheduleItemId: item.id))
+        let block = try #require(train.blocks.first)
+        let index = block.sets.firstIndex { !$0.done } ?? block.sets.count
 
-        #expect(await train.logSetFromWatch(scheduleItemId: "any", exerciseId: legPress.id, index: 2, weight: 190, reps: 8))
-        let after = try #require(train.blocks.first { $0.id == legPress.id })
-        #expect(after.sets.map(\.done) == [true, true, true])
-        #expect(after.sets[2].weight == "190" && after.sets[2].reps == "8")
+        #expect(await train.logSetFromWatch(scheduleItemId: item.id, exerciseId: block.id, index: index, weight: 190, reps: 8))
+        let after = try #require(train.blocks.first { $0.id == block.id })
+        #expect(after.sets[index].done)
+        #expect(after.sets[index].weight == "190" && after.sets[index].reps == "8")
+        let count = after.sets.count
 
-        #expect(await train.logSetFromWatch(scheduleItemId: "any", exerciseId: legPress.id, index: 2, weight: 190, reps: 8))
-        #expect(train.blocks.first { $0.id == legPress.id }?.sets.count == before)
+        // The same write again changes nothing.
+        #expect(await train.logSetFromWatch(scheduleItemId: item.id, exerciseId: block.id, index: index, weight: 190, reps: 8))
+        #expect(train.blocks.first { $0.id == block.id }?.sets.count == count)
 
         // A set past the plan adds one, and the workout already being open is not an error.
-        #expect(await train.startFromWatch(scheduleItemId: "any"))
-        #expect(await train.logSetFromWatch(scheduleItemId: "any", exerciseId: legPress.id, index: 3, weight: 190, reps: 6))
-        #expect(train.blocks.first { $0.id == legPress.id }?.sets.count == before + 1)
+        #expect(await train.startFromWatch(scheduleItemId: item.id))
+        #expect(await train.logSetFromWatch(scheduleItemId: item.id, exerciseId: block.id, index: count, weight: 190, reps: 6))
+        #expect(train.blocks.first { $0.id == block.id }?.sets.count == count + 1)
     }
 
     @Test func finishingTwiceIsFine() async {
