@@ -72,3 +72,11 @@ jobs:
         with:
           name: watch-screenshots
           path: ios/shots
+      - name: Print screenshots as text, for reading them without the artifact download
+        if: always()
+        run: |
+          for f in shots/*.png; do
+            echo "BEGIN-PNG $(basename "$f")"
+            base64 < "$f"
+            echo "END-PNG"
+          done
