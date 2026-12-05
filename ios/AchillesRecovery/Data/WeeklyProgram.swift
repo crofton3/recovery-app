@@ -119,6 +119,21 @@ enum WeeklyProgram {
     /// Schedule row for each imported day. Stable, so repeat imports find it even after edits.
     static func scheduleId(weekday: Int) -> String { String(format: "ac111e50-0000-4000-8000-%012d", weekday) }
 
+    enum DayKind { case workout, run, rest }
+
+    /// What a scheduled item asks for. The program's Sunday and Saturday rows are rest and run days until exercises are added.
+    static func kind(of item: ScheduleItem) -> DayKind {
+        guard item.entries.isEmpty else { return .workout }
+        if item.id == scheduleId(weekday: 0) { return .rest }
+        if item.id == scheduleId(weekday: 6) { return .run }
+        return .workout
+    }
+
+    /// The item the Today card acts on: a workout if one is due, otherwise a run, otherwise the rest day.
+    static func dueItem(_ items: [ScheduleItem]) -> ScheduleItem? {
+        items.first { kind(of: $0) == .workout } ?? items.first { kind(of: $0) == .run } ?? items.first
+    }
+
     struct Logged {
         var done: Bool
         var reps: Int?

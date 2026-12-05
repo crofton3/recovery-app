@@ -73,14 +73,18 @@ enum AppTab: Hashable {
 
 struct RootView: View {
     @State private var tab: AppTab = .today
+    @State private var trainMode = TrainView.sessionMode
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         TabView(selection: $tab) {
-            TodayView()
+            TodayView(openTrain: { mode in
+                trainMode = mode
+                tab = .train
+            })
                 .tabItem { Label("Today", systemImage: "circle.circle") }
                 .tag(AppTab.today)
-            TrainView()
+            TrainView(mode: $trainMode)
                 .tabItem { Label("Train", systemImage: "dumbbell.fill") }
                 .tag(AppTab.train)
             AchillesView()

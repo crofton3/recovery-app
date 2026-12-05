@@ -98,6 +98,22 @@ struct TrainStoreTests {
         await reopened.load()
         #expect(reopened.session?.id == sessionId)
         #expect(!reopened.blocks.contains { $0.id == blank.id })
+
+        // Today's "Start workout" can be tapped before anything is loaded. A workout in progress is kept, not doubled up.
+        let busy = TrainStore()
+        await busy.startScheduled(today)
+        #expect(busy.errorMessage == nil)
+        #expect(busy.session?.id == sessionId)
+
+        // With nothing in progress it starts the scheduled item, with its exercises.
+        await busy.finish()
+        let cold = TrainStore()
+        await cold.startScheduled(today)
+        #expect(cold.errorMessage == nil)
+        #expect(cold.session != nil && cold.session?.id != sessionId)
+        #expect(cold.session?.scheduleItemId == today.id)
+        #expect(cold.blocks.map(\.id) == today.entries.map(\.exerciseId))
+        await cold.finish()
     }
 
     /// The API returns at most 1,000 rows per request, so history has to read every page or newer workouts lose sets.

@@ -3,6 +3,7 @@ import SwiftUI
 struct TodayView: View {
     @Environment(AppStore.self) private var store
     @State private var showSources = false
+    var openTrain: (_ mode: Int) -> Void
 
     var body: some View {
         ZStack {
@@ -16,7 +17,7 @@ struct TodayView: View {
                         WaterCard()
                     }
                     .fixedSize(horizontal: false, vertical: true)
-                    DueTodayCard()
+                    DueTodayCard(openTrain: openTrain)
                     AchillesCheckCard()
                     if let message = store.errorMessage {
                         Text(message).font(.system(size: 13)).foregroundStyle(Aurora.alert)
@@ -123,6 +124,9 @@ private struct WaterCard: View {
 
 private struct DueTodayCard: View {
     @Environment(AppStore.self) private var store
+    @Environment(TrainStore.self) private var train
+    @State private var starting = false
+    var openTrain: (_ mode: Int) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -137,10 +141,32 @@ private struct DueTodayCard: View {
                         if let t = item.reminderTime { Text("Reminder \(timeLabel(t))").font(.system(size: 15)).foregroundStyle(Aurora.textMuted) }
                     }
                 }
-                Button("Start workout") {}.buttonStyle(PrimaryButtonStyle())
+                if let item = WeeklyProgram.dueItem(store.schedule) { action(for: item) }
             }
         }
         .auroraCard()
+    }
+
+    @ViewBuilder private func action(for item: ScheduleItem) -> some View {
+        switch WeeklyProgram.kind(of: item) {
+        case .rest:
+            Text("Rest day. No lifting or running.").font(.system(size: 15)).foregroundStyle(Aurora.textMuted)
+        case .run:
+            Text("Check soreness and rest days first.").font(.system(size: 15)).foregroundStyle(Aurora.textMuted)
+            Button("Open Run") { openTrain(TrainView.runMode) }
+                .buttonStyle(PrimaryButtonStyle(tint: Aurora.strain))
+        case .workout:
+            Button("Start workout") {
+                starting = true
+                Task {
+                    await train.startScheduled(item)
+                    starting = false
+                    openTrain(TrainView.sessionMode)
+                }
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            .disabled(starting)
+        }
     }
 }
 
