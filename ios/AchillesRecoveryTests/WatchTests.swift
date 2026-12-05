@@ -149,6 +149,14 @@ struct WatchWriteTests {
         #expect(train.blocks.first { $0.id == block.id }?.sets.count == count + 1)
     }
 
+    @Test func aSetForADeletedPlanOrExerciseDoesNotBlockTheQueue() async throws {
+        defer { UserDefaults.standard.removeObject(forKey: "demoMode") }
+        let train = TrainStore()
+        await train.load()
+        #expect(await train.startFromWatch(scheduleItemId: "deleted"))
+        #expect(await train.logSetFromWatch(scheduleItemId: "deleted", exerciseId: "deleted", index: 0, weight: 100, reps: 5))
+    }
+
     @Test func finishingTwiceIsFine() async {
         defer { UserDefaults.standard.removeObject(forKey: "demoMode") }
         let train = TrainStore()

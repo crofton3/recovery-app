@@ -87,29 +87,40 @@ final class WatchBridge: NSObject {
 
     /// Sends the latest summary. Only the newest matters, and it arrives even if the Watch app is closed.
     func push() {
-        guard let session, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled,
-              let snapshot = currentSnapshot() else { return }
-        guard let payload = try? WatchCodec.pack(snapshot) else { return }
+        guard let session, session.activationState == .activated, session.isPaired, session.isWatchAppInstalled else { return }
+        Task {
+            // Never send a half-loaded summary: it would blank the Watch and drop a lift in progress.
+            guard await prepare() else { return }
+            send(over: session)
+            await refreshLastSets()
+        }
+    }
+
+    private func send(over session: WCSession) {
+        guard let snapshot = currentSnapshot(), let payload = try? WatchCodec.pack(snapshot) else { return }
         try? session.updateApplicationContext(payload)
         // The complications have a small daily budget for this, so it is for the morning score and the check-in only.
         if session.remainingComplicationUserInfoTransfers > 0, shouldRefreshComplications(for: snapshot) {
             session.transferCurrentComplicationUserInfo(payload)
         }
-        Task {
-            if await prepare() { push() }
-            await refreshLastSets()
-        }
     }
 
-    private var prepared = false
+    private var preparing: Task<Bool, Never>?
 
-    /// The Achilles and Train data aren't loaded until their tabs open, so the first push loads them. True if it loaded anything.
+    /// Loads whatever the summary needs: at launch the tabs haven't, and after midnight the numbers are yesterday's.
+    /// True once today's data is in.
     private func prepare() async -> Bool {
-        guard !prepared, let achilles, let train else { return false }
-        prepared = true
-        if !achilles.loaded { await achilles.load() }
-        if train.exercises.isEmpty { await train.load() }
-        return true
+        if let preparing { return await preparing.value }
+        guard let store, let train, let achilles else { return false }
+        let task = Task {
+            if store.cleanDay != Day.string() { await store.refresh() }
+            if !achilles.loaded || achilles.errorMessage != nil { await achilles.load() }
+            if train.exercises.isEmpty { await train.load() }
+            return store.cleanDay == Day.string() && achilles.errorMessage == nil
+        }
+        preparing = task
+        defer { preparing = nil }
+        return await task.value
     }
 
     private var complicationKey: String {
@@ -198,13 +209,19 @@ final class WatchBridge: NSObject {
     /// Returns true once the write is saved.
     private func save(_ write: WatchWrite) async -> Bool {
         guard let store, let train, let runs else { return false }
+        let day = Day.string(write.createdAt)
         switch write.action {
         case .checkin(let pain, let swelling):
+            if day != Day.string() { return await store.saveCheckin(pain: pain, swelling: swelling, on: day) }
             store.pain = pain
             store.swelling = swelling
             await store.saveAchilles()
             return store.achillesLogged && store.errorMessage == nil
         case .water(let oz):
+            if day != Day.string() { return await store.addWater(oz, on: day) }
+            // Add to today's real total, not to zero or to yesterday's.
+            if store.cleanDay != day { await store.refresh() }
+            guard store.cleanDay == day else { return false }
             await store.addWater(oz)
             return store.errorMessage == nil
         case .startWorkout(let id):

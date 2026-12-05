@@ -118,7 +118,8 @@ final class WatchStore: NSObject {
     // MARK: From the phone
 
     fileprivate func receive(_ payload: [String: Any]) {
-        guard var new = WatchCodec.snapshot(from: payload) else { return }
+        // The two delivery routes can arrive out of order, so an older summary never replaces a newer one.
+        guard var new = WatchCodec.snapshot(from: payload), new.updatedAt >= (snapshot?.updatedAt ?? .distantPast) else { return }
         // Anything logged after the phone built this snapshot isn't in it yet.
         for write in sent where write.createdAt > new.updatedAt { new.apply(write.action) }
         sent.removeAll { $0.createdAt <= new.updatedAt }

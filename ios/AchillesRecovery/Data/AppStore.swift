@@ -20,6 +20,8 @@ final class AppStore {
     var achillesLogged = false
     var errorMessage: String?
     var loaded = false
+    /// The day ("yyyy-MM-dd") of the last refresh where everything loaded. Nil until one has.
+    private(set) var cleanDay: String?
     var whoopConnected: Bool?
     var whoopMessage: String?
     var syncing = false
@@ -109,9 +111,14 @@ final class AppStore {
             schedule = sc
         }
         if let a: [AchillesDaily] = await attempt("achilles", { try await API.get("achilles_daily", query: ["date": "eq.\(today)"]) }) {
-            if let first = a.first { pain = first.pain; swelling = first.swelling; achillesLogged = true }
+            if let first = a.first {
+                pain = first.pain; swelling = first.swelling; achillesLogged = true
+            } else if let cleanDay, cleanDay != today {
+                pain = 0; swelling = 0; achillesLogged = false
+            }
         }
         errorMessage = errors.first
+        if errors.isEmpty { cleanDay = today }
         loaded = true
     }
 
@@ -135,6 +142,25 @@ final class AppStore {
             waterOz = previous
             errorMessage = error.localizedDescription
         }
+    }
+
+    /// Saves a check-in made on an earlier day, leaving today's values alone.
+    func saveCheckin(pain: Int, swelling: Int, on day: String) async -> Bool {
+        do {
+            try await API.upsert("achilles_daily", AchillesDaily(date: day, pain: pain, swelling: swelling, notes: nil), onConflict: "date")
+            return true
+        } catch { return false }
+    }
+
+    /// Adds water to an earlier day's total.
+    func addWater(_ oz: Int, on day: String) async -> Bool {
+        do {
+            let rows: [DailyStatus] = try await API.get("daily_status", query: ["date": "eq.\(day)"])
+            let total = (rows.first?.waterOz ?? 0) + oz
+            try await API.upsert("daily_status", DailyStatus(date: day, waterOz: total), onConflict: "date")
+            HealthWriter.shared.syncWater(date: day, ounces: total)
+            return true
+        } catch { return false }
     }
 
     // MARK: Sources

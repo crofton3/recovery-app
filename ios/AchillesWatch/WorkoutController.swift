@@ -202,7 +202,12 @@ extension WorkoutController: HKWorkoutSessionDelegate {
     }
 
     nonisolated func workoutSession(_ workoutSession: HKWorkoutSession, didFailWithError error: Error) {
-        Task { @MainActor in self.errorMessage = error.localizedDescription }
+        Task { @MainActor in
+            self.errorMessage = error.localizedDescription
+            // A failed session never reports "stopped", so don't leave End waiting for it.
+            self.finished?.resume(returning: nil)
+            self.finished = nil
+        }
     }
 
     private func finish(at date: Date) async {
