@@ -118,3 +118,23 @@ struct ProgramRuleTests {
         #expect(WorkoutActivityAttributes.ContentState.describe(weight: "", reps: "25", unit: "lb", withUnit: true, quantity: "yards") == "25 yards")
     }
 }
+
+struct DueTodayTests {
+    private func item(_ id: String, exercises: [String] = []) -> ScheduleItem {
+        ScheduleItem(id: id, weekday: 0, title: id, exerciseIds: exercises)
+    }
+
+    @Test func programRestAndRunDaysDoNotStartAWorkout() {
+        let rest = item(WeeklyProgram.scheduleId(weekday: 0))
+        let run = item(WeeklyProgram.scheduleId(weekday: 6))
+        #expect(WeeklyProgram.kind(of: rest) == .rest)
+        #expect(WeeklyProgram.kind(of: run) == .run)
+        // The user's own sessions start a workout even with no exercises listed.
+        #expect(WeeklyProgram.kind(of: item("mine")) == .workout)
+
+        #expect(WeeklyProgram.dueItem([]) == nil)
+        #expect(WeeklyProgram.dueItem([rest])?.id == rest.id)
+        #expect(WeeklyProgram.dueItem([rest, run])?.id == run.id)
+        #expect(WeeklyProgram.dueItem([rest, run, item("mine"), item("later")])?.id == "mine")
+    }
+}

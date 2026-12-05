@@ -189,6 +189,16 @@ final class TrainStore {
         } catch { errorMessage = error.localizedDescription }
     }
 
+    /// Starts a scheduled item from outside the Train tab, which may not have loaded yet.
+    /// A workout already in progress is kept, so the caller shows that one instead.
+    func startScheduled(_ item: ScheduleItem) async {
+        errorMessage = nil
+        await load()
+        // Starting after a failed load could miss an unfinished workout or its exercises.
+        guard errorMessage == nil else { return }
+        await startSession(from: item)
+    }
+
     func addExercise(_ ex: Exercise) async {
         guard let session, !finishing, !blocks.contains(where: { $0.id == ex.id }) else { return }
         let block = await buildBlock(ex, sessionId: session.id, existing: [])
