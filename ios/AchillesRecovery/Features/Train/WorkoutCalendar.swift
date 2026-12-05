@@ -15,6 +15,7 @@ struct WorkoutCalendarCard: View {
     var body: some View {
         let liftDays = Set(train.history.map(\.session.date))
         let runDays = Set(runs.all.map(\.date))
+        let otherDays = Set(train.healthWorkouts.keys)
         let prefix = String(Day.string(month).prefix(7))
         VStack(alignment: .leading, spacing: 12) {
             HStack {
@@ -39,7 +40,8 @@ struct WorkoutCalendarCard: View {
                 }
                 ForEach(Array(cells.enumerated()), id: \.offset) { _, date in
                     if let date {
-                        cell(date, lifted: liftDays.contains(Day.string(date)), ran: runDays.contains(Day.string(date)))
+                        cell(date, lifted: liftDays.contains(Day.string(date)), ran: runDays.contains(Day.string(date)),
+                             other: otherDays.contains(Day.string(date)))
                     } else {
                         Color.clear.frame(height: 48)
                     }
@@ -48,6 +50,7 @@ struct WorkoutCalendarCard: View {
             HStack(spacing: 16) {
                 legend("Lifting", Aurora.strain)
                 legend("Run", Aurora.recovery)
+                if !otherDays.isEmpty { legend("Apple Health", Aurora.sleepInk) }
             }
         }
         .auroraCard()
@@ -55,11 +58,12 @@ struct WorkoutCalendarCard: View {
             let start = Day.string(month)
             await train.loadHistory(since: start)
             await runs.loadRuns(since: start)
+            await train.loadHealthWorkouts(since: start)
         }
     }
 
-    private func cell(_ date: Date, lifted: Bool, ran: Bool) -> some View {
-        let active = lifted || ran
+    private func cell(_ date: Date, lifted: Bool, ran: Bool, other: Bool) -> some View {
+        let active = lifted || ran || other
         let isToday = Calendar.current.isDateInToday(date)
         let number = Calendar.current.component(.day, from: date)
         return Button { onOpen(CalendarDay(id: Day.string(date))) } label: {
@@ -69,6 +73,7 @@ struct WorkoutCalendarCard: View {
                 HStack(spacing: 3) {
                     if lifted { Circle().fill(Aurora.strain).frame(width: 6, height: 6) }
                     if ran { Circle().fill(Aurora.recovery).frame(width: 6, height: 6) }
+                    if other { Circle().fill(Aurora.sleepInk).frame(width: 6, height: 6) }
                 }
                 .frame(height: 6)
             }
@@ -79,7 +84,7 @@ struct WorkoutCalendarCard: View {
             }
         }
         .disabled(!active)
-        .accessibilityLabel(accessibility(date, lifted: lifted, ran: ran))
+        .accessibilityLabel(accessibility(date, lifted: lifted, ran: ran) + (other ? ", Apple Health workout" : active ? "" : ", nothing logged"))
     }
 
     private func legend(_ label: String, _ tint: Color) -> some View {
@@ -95,7 +100,7 @@ struct WorkoutCalendarCard: View {
         case (true, true): return "\(day), workout and run"
         case (true, false): return "\(day), workout"
         case (false, true): return "\(day), run"
-        default: return "\(day), nothing logged"
+        default: return day
         }
     }
 
@@ -139,12 +144,13 @@ struct WorkoutDaySheet: View {
     var body: some View {
         let lifts = train.history.filter { $0.session.date == day }.sorted { ($0.session.startedAt ?? "") < ($1.session.startedAt ?? "") }
         let dayRuns = runs.all.filter { $0.date == day }.sorted { $0.startedAt < $1.startedAt }
+        let others = train.healthWorkouts[day] ?? []
         NavigationStack {
             ZStack {
                 Aurora.bg.ignoresSafeArea()
                 ScrollView {
                     VStack(spacing: 20) {
-                        if lifts.isEmpty && dayRuns.isEmpty {
+                        if lifts.isEmpty && dayRuns.isEmpty && others.isEmpty {
                             Text("Nothing logged this day.").font(.system(size: 15)).foregroundStyle(Aurora.textMuted)
                                 .frame(maxWidth: .infinity, alignment: .leading).auroraCard()
                         }
@@ -152,6 +158,7 @@ struct WorkoutDaySheet: View {
                         ForEach(dayRuns) { run in
                             Button { runDetail = run } label: { runRow(run) }
                         }
+                        ForEach(others) { healthRow($0) }
                     }
                     .padding(.horizontal, 16)
                     .padding(.vertical, 16)
@@ -166,6 +173,17 @@ struct WorkoutDaySheet: View {
             .sheet(item: $runDetail) { RunDetailSheet(run: $0) }
         }
         .preferredColorScheme(.dark)
+    }
+
+    private func healthRow(_ workout: HealthWorkout) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Apple Health").caption()
+            Text(workout.name).font(.system(size: 22, weight: .semibold))
+            Text([WorkoutFormat.duration(workout.minutes * 60), workout.kcal.map { "\(Int($0)) kcal" }].compactMap { $0 }.joined(separator: " · "))
+                .font(.system(size: 13)).foregroundStyle(Aurora.textMuted)
+        }
+        .auroraCard()
+        .accessibilityElement(children: .combine)
     }
 
     private func runRow(_ run: RunRecord) -> some View {

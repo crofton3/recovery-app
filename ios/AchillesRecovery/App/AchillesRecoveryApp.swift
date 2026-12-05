@@ -16,6 +16,8 @@ struct AchillesRecoveryApp: App {
         _train = State(initialValue: train)
         _runTracker = State(initialValue: tracker)
         Self.connectLiveActivities(train: train, tracker: tracker)
+        // Set up at launch so Health can wake the app in the background.
+        HealthSync.shared.startObserving()
 
         let appearance = UITabBarAppearance()
         appearance.configureWithOpaqueBackground()

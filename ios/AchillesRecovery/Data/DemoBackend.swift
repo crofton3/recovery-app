@@ -12,7 +12,7 @@ final class DemoBackend {
     static let shared = DemoBackend()
     private static let maxRows = 1000
 
-    private var tables: [String: [[String: Any]]] = [:]
+    var tables: [String: [[String: Any]]] = [:]
     private let lock = NSLock()
     private let iso = ISO8601DateFormatter()
     private let cal = Calendar.current
@@ -23,7 +23,7 @@ final class DemoBackend {
 
     func handle(method: String, table: String, query: [String: String], body: Data?, prefer: String?) -> Data {
         lock.lock(); defer { lock.unlock() }
-        var rows = tables[table] ?? []
+        var rows = table == "recovery_daily" ? recoveryRows() : tables[table] ?? []
 
         switch method {
         case "GET":
@@ -144,7 +144,7 @@ final class DemoBackend {
 
     // MARK: Fake data
 
-    private func day(_ daysAgo: Int) -> String {
+    func day(_ daysAgo: Int) -> String {
         Day.string(cal.date(byAdding: .day, value: -daysAgo, to: Date()) ?? Date())
     }
 
@@ -153,7 +153,7 @@ final class DemoBackend {
         return iso.string(from: cal.date(bySettingHour: hour, minute: minute, second: 0, of: base) ?? base)
     }
 
-    private func add(_ table: String, _ rows: [[String: Any]]) {
+    func add(_ table: String, _ rows: [[String: Any]]) {
         for var row in rows {
             row["id"] = row["id"] ?? UUID().uuidString.lowercased()
             tables[table, default: []].append(row)
@@ -255,6 +255,8 @@ final class DemoBackend {
             ]])
         }
 
+        seedHealth()
+
         // Achilles: pain and swelling easing over two weeks, none logged yet today
         let pain = [5, 5, 4, 5, 4, 4, 3, 4, 3, 3, 3, 2, 3, 2]
         let swelling = [6, 5, 5, 5, 4, 4, 4, 3, 4, 3, 3, 3, 2, 2]
@@ -345,4 +347,5 @@ final class DemoBackend {
             add("checkins", [["date": day(98 - i * 14), "body_weight": 192.4 - Double(i) * 0.5, "waist": 34.5 - Double(i) * 0.12, "created_at": ts(98 - i * 14, hour: 8)]])
         }
     }
+
 }

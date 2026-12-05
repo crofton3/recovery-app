@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TodayView: View {
     @Environment(AppStore.self) private var store
+    @State private var showSources = false
 
     var body: some View {
         ZStack {
@@ -9,7 +10,7 @@ struct TodayView: View {
             ScrollView {
                 VStack(spacing: 20) {
                     header
-                    WhoopCard()
+                    RecoveryCard()
                     HStack(alignment: .top, spacing: 20) {
                         NutritionCard()
                         WaterCard()
@@ -39,17 +40,27 @@ struct TodayView: View {
         .foregroundStyle(Aurora.text)
         .task {
             await store.refresh()
-            await store.syncWhoop(days: 3, quiet: true)
+            await store.syncSources(whoopDays: 3, healthDays: 7, quiet: true)
         }
         .onAppear { Task { await store.refresh() } }
+        .sheet(isPresented: $showSources) { SourceSettingsSheet() }
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(subtitle).font(.system(size: 13)).foregroundStyle(Aurora.textMuted)
-            Text("Today").font(.system(size: 28, weight: .bold))
+        HStack(alignment: .bottom) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(subtitle).font(.system(size: 13)).foregroundStyle(Aurora.textMuted)
+                Text("Today").font(.system(size: 28, weight: .bold))
+            }
+            Spacer()
+            Button { showSources = true } label: {
+                Image(systemName: "gearshape").font(.system(size: 18))
+                    .frame(width: 44, height: 44)
+                    .background(Aurora.card, in: Circle())
+                    .overlay(Circle().stroke(Aurora.hairline, lineWidth: 1))
+            }
+            .accessibilityLabel("Recovery source and Apple Health")
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.top, 8)
     }
 
@@ -57,103 +68,6 @@ struct TodayView: View {
         let day = Date().formatted(.dateTime.weekday(.wide).month(.abbreviated).day())
         if let week = store.weekPostOp { return "\(day) · Week \(week) post-op" }
         return day
-    }
-}
-
-private struct WhoopCard: View {
-    @Environment(AppStore.self) private var store
-    @State private var editingTarget = false
-    @State private var targetText = ""
-
-    var body: some View {
-        let w = store.whoop
-        let recovery = (w?.recoveryScore ?? 0) / 100
-        let target = store.strainTarget
-        let strainMax = target?.upperBound ?? 21
-        // The strain ring fills toward today's target, not toward 21.
-        let strain = (w?.strain ?? 0) / strainMax
-        let band = target.map { ($0.lowerBound / strainMax)...1 }
-        let over = (w?.strain ?? 0) > strainMax
-        let sleep = (w?.sleepPerformance ?? 0) / 100
-        VStack(spacing: 16) {
-            HStack {
-                Text("WHOOP").caption()
-                Spacer()
-                if store.whoopConnected != true && w == nil { Chip(text: "Not connected", tint: Aurora.nutrition) }
-            }
-            RingCluster(rings: [
-                RingSpec(value: recovery, color: Aurora.recovery, label: "Recovery", display: w?.recoveryScore.map { "\(Int($0)) percent" } ?? "no data"),
-                RingSpec(value: strain, color: Aurora.strain, label: "Strain", display: w?.strain.map { String(format: "%.1f of %.1f target", $0, strainMax) } ?? "no data", band: band),
-                RingSpec(value: sleep, color: Aurora.sleep, label: "Sleep", display: w?.sleepPerformance.map { "\(Int($0)) percent" } ?? "no data"),
-            ], size: 248, stroke: 16, gap: 5) {
-                VStack(spacing: 2) {
-                    Text(w?.recoveryScore.map { "\(Int($0))" } ?? "--")
-                        .font(.system(size: 56, weight: .bold)).monospacedDigit()
-                        .foregroundStyle(Aurora.recovery)
-                        .shadow(color: Aurora.recovery.opacity(0.35), radius: 10)
-                    Text("Recovery").caption()
-                }
-            }
-            HStack {
-                stat("Recovery", w?.recoveryScore.map { "\(Int($0))%" }, sub: w?.hrv.map { "HRV \(Int($0)) ms" } ?? "", color: Aurora.recovery)
-                Button {
-                    targetText = store.strainMaxOverride.map { String(format: "%.1f", $0) } ?? ""
-                    editingTarget = true
-                } label: {
-                    stat("Strain", w?.strain.map { String(format: "%.1f", $0) },
-                         sub: over ? String(format: "over %.1f", strainMax) : String(format: "of %.1f", strainMax),
-                         color: Aurora.strain, subColor: over ? Aurora.alert : Aurora.textMuted)
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint("Sets today's strain target")
-                stat("Sleep", w?.sleepPerformance.map { "\(Int($0))%" }, sub: w?.sleepHours.map { hoursText($0) } ?? "", color: Aurora.sleepInk)
-            }
-            if w == nil && store.whoopConnected != true {
-                Button(store.syncing ? "Connecting..." : "Connect WHOOP") { Task { await store.connectWhoop() } }
-                    .buttonStyle(PrimaryButtonStyle())
-                    .disabled(store.syncing)
-            } else {
-                Button(store.syncing ? "Syncing..." : "Sync now") { Task { await store.syncWhoop(days: 14) } }
-                    .buttonStyle(SecondaryButtonStyle())
-                    .disabled(store.syncing)
-                if w == nil {
-                    Text("Connected. No WHOOP data yet. Pull your first sync above.")
-                        .font(.system(size: 13)).foregroundStyle(Aurora.textMuted)
-                }
-            }
-            if let message = store.whoopMessage {
-                Text(message).font(.system(size: 13)).foregroundStyle(Aurora.alert)
-            }
-        }
-        .auroraCard()
-        .alert("Today's strain target", isPresented: $editingTarget) {
-            TextField(String(format: "%.1f", StrainTarget.estimatedMax(recovery: w?.recoveryScore ?? 0)), text: $targetText)
-                .keyboardType(.decimalPad)
-            Button("Save") { store.setStrainMax(Double(targetText.replacingOccurrences(of: ",", with: "."))) }
-            if store.strainMaxOverride != nil {
-                Button("Use estimate", role: .destructive) { store.setStrainMax(nil) }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Enter the top of the optimal strain range from the WHOOP app. Leave it blank to use the estimate from your recovery.")
-        }
-    }
-
-    private func stat(_ label: String, _ value: String?, sub: String, color: Color, subColor: Color = Aurora.textMuted) -> some View {
-        VStack(spacing: 2) {
-            HStack(spacing: 6) {
-                Circle().fill(color).frame(width: 8, height: 8)
-                Text(label).caption()
-            }
-            Text(value ?? "--").font(.system(size: 28, weight: .semibold)).monospacedDigit()
-            Text(sub).font(.system(size: 13)).foregroundStyle(subColor)
-        }
-        .frame(maxWidth: .infinity)
-    }
-
-    private func hoursText(_ h: Double) -> String {
-        let total = Int((h * 60).rounded())
-        return "\(total / 60)h \(String(format: "%02d", total % 60))m"
     }
 }
 

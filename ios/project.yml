@@ -17,6 +17,11 @@ targets:
       - Shared
     dependencies:
       - target: AchillesWidgets
+    entitlements:
+      path: AchillesRecovery/AchillesRecovery.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.developer.healthkit.background-delivery: true
     info:
       path: AchillesRecovery/Info.plist
       properties:
@@ -25,6 +30,8 @@ targets:
         UIUserInterfaceStyle: Dark
         NSSupportsLiveActivities: true
         NSLocationWhenInUseUsageDescription: Your location is used to measure distance and pace while you track a run.
+        NSHealthShareUsageDescription: Sleep, heart rate, activity, workouts and walking measurements are used to score your recovery and chart your rehab. Daily summaries are saved to your own database.
+        NSHealthUpdateUsageDescription: Food, water, weight, waist, runs and strength workouts you log are copied into Health.
         UIBackgroundModes:
           - location
           - audio

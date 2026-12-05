@@ -6,6 +6,12 @@ import Observation
 final class AppStore {
     var settings = UserSettings()
     var whoop: WhoopDaily?
+    /// The latest Apple Health summary.
+    var health: HealthDaily?
+    /// Recent days from both sources, for picking what Today shows.
+    private(set) var recentRecovery: [RecoveryDaily] = []
+    var healthConnected = HealthSync.shared.connected
+    var healthMessage: String?
     var logs: [DailyLog] = []
     var waterOz = 0
     var schedule: [ScheduleItem] = []
@@ -18,6 +24,22 @@ final class AppStore {
     var whoopMessage: String?
     var syncing = false
     private let connector = WhoopConnector()
+    private let healthSync: HealthSync
+
+    init(healthSync: HealthSync = .shared) {
+        self.healthSync = healthSync
+        healthConnected = healthSync.connected
+    }
+
+    var recoverySource: RecoverySource { settings.recoverySource.flatMap(RecoverySource.init) ?? .whoop }
+    var sleepNeedHours: Double { settings.sleepNeedHours ?? SleepScore.defaultNeed }
+    var healthAvailable: Bool { healthSync.isAvailable }
+
+    /// The newest day under the Recovery source setting.
+    var today: RecoveryDaily? { RecoveryDaily.resolve(recentRecovery, source: recoverySource).last }
+
+    /// Which source the Today card is showing, even before it has data.
+    var shownSource: RecoveryDaily.Origin { today?.source ?? (recoverySource == .appleHealth ? .appleHealth : .whoop) }
 
     var calories: Int { FuelMath.totals(logs).calories }
     var protein: Int { FuelMath.totals(logs).protein }
@@ -29,14 +51,14 @@ final class AppStore {
     private(set) var manualStrainMax: [String: Double] =
         (UserDefaults.standard.dictionary(forKey: "manualStrainMax") as? [String: Double]) ?? [:]
 
-    private var strainDay: String { whoop?.date ?? Day.string() }
+    private var strainDay: String { today?.date ?? Day.string() }
 
-    /// The manual strain target for the WHOOP day on screen, if one is set.
-    var strainMaxOverride: Double? { manualStrainMax[strainDay] }
+    /// The manual strain target for the WHOOP day on screen, if one is set. It is copied from WHOOP, so it only applies there.
+    var strainMaxOverride: Double? { shownSource == .whoop ? manualStrainMax[strainDay] : nil }
 
-    /// Today's optimal strain range. The top is the most strain to aim for today.
+    /// Today's optimal strain (or load) range. The top is the most to aim for today.
     var strainTarget: ClosedRange<Double>? {
-        StrainTarget.range(recovery: whoop?.recoveryScore, manualMax: strainMaxOverride)
+        StrainTarget.range(recovery: today?.score, manualMax: strainMaxOverride)
     }
 
     /// Sets the strain target for the WHOOP day on screen. Nil goes back to the estimate.
@@ -65,9 +87,18 @@ final class AppStore {
         if let s: [UserSettings] = await attempt("settings", { try await API.get("user_settings", query: ["order": "created_at", "limit": "1"]) }) {
             settings = s.first ?? UserSettings()
         }
-        if let w: [WhoopDaily] = await attempt("whoop", { try await API.get("whoop_daily", query: ["order": "date.desc", "limit": "1"]) }) {
+        let recentQuery = ["order": "date.desc", "limit": "14"]
+        var whoopDays = recentRecovery.filter { $0.source == .whoop }
+        var healthDays = recentRecovery.filter { $0.source == .appleHealth }
+        if let w: [WhoopDaily] = await attempt("whoop", { try await API.get("whoop_daily", query: recentQuery) }) {
             whoop = w.first
+            whoopDays = w.map { RecoveryDaily(whoop: $0) }
         }
+        if let h: [HealthDaily] = await attempt("apple health", { try await API.get("health_daily", query: recentQuery) }) {
+            health = h.first
+            healthDays = h.map { RecoveryDaily(health: $0) }
+        }
+        recentRecovery = whoopDays + healthDays
         if let l: [DailyLog] = await attempt("food", { try await API.get("daily_logs", query: ["date": "eq.\(today)", "order": "created_at"]) }) {
             logs = l
         }
@@ -99,10 +130,67 @@ final class AppStore {
         do {
             try await API.upsert("daily_status", DailyStatus(date: Day.string(), waterOz: waterOz), onConflict: "date")
             errorMessage = nil
+            HealthWriter.shared.syncWater(date: Day.string(), ounces: waterOz)
         } catch {
             waterOz = previous
             errorMessage = error.localizedDescription
         }
+    }
+
+    // MARK: Sources
+
+    /// Pulls from whichever sources are in use. `quiet` is for launch.
+    func syncSources(whoopDays: Int, healthDays: Int, quiet: Bool = false) async {
+        if recoverySource != .appleHealth { await syncWhoop(days: whoopDays, quiet: quiet) }
+        await refreshHealth(days: healthDays, quiet: quiet)
+    }
+
+    // MARK: Apple Health
+
+    func connectHealth() async {
+        healthMessage = nil
+        do {
+            try await healthSync.connect()
+            healthConnected = true
+            healthSync.startObserving()
+            // WHOOP still wins on any day it has a score, so switching to Auto changes nothing for a WHOOP wearer.
+            if recoverySource == .whoop { await saveRecoverySettings(RecoverySettingsPatch(recoverySource: RecoverySource.auto.rawValue)) }
+            await refreshHealth(days: HealthSync.backfillDays)
+        } catch { healthMessage = error.localizedDescription }
+    }
+
+    /// Rescores recent days from Apple Health, and copies check-ins into it.
+    func refreshHealth(days: Int = 7, quiet: Bool = false) async {
+        guard healthSync.connected else { return }
+        syncing = true
+        defer { syncing = false }
+        do {
+            try await healthSync.sync(days: days)
+            if let checkins: [Checkin] = try? await API.get("checkins", query: ["order": "date.desc", "limit": "30"]) {
+                HealthWriter.shared.syncCheckins(checkins)
+            }
+            healthMessage = nil
+            await refresh()
+        } catch {
+            if !quiet { healthMessage = error.localizedDescription }
+        }
+    }
+
+    func saveRecoverySettings(_ patch: RecoverySettingsPatch) async {
+        do {
+            // Look again before adding a row, in case the settings just failed to load.
+            if settings.id == nil {
+                settings = try await API.get("user_settings", query: ["order": "created_at", "limit": "1"], as: UserSettings.self).first ?? settings
+            }
+            if let id = settings.id {
+                try await API.patch("user_settings", id: id, patch)
+            } else {
+                try await API.send("POST", "user_settings", body: API.encoder.encode(patch), prefer: "return=minimal")
+            }
+            let rows: [UserSettings] = try await API.get("user_settings", query: ["order": "created_at", "limit": "1"])
+            settings = rows.first ?? settings
+            errorMessage = nil
+        } catch { errorMessage = error.localizedDescription }
     }
 
     // MARK: WHOOP

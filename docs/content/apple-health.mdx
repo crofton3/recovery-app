@@ -1,0 +1,86 @@
+import { Steps, Callout } from 'nextra/components'
+
+# Apple Health
+
+Apple Health, fed by an Apple Watch, is a second source of recovery, sleep and strain next to WHOOP. You pick which one the app follows, and can switch at any time. What you log in the app can also be copied into Health.
+
+<Callout type="warning">
+  The database has no sign-in. Health data is more sensitive than lifting logs, so read [Security](/security) first. Only one summary per day leaves your phone, never raw samples.
+</Callout>
+
+## Set it up
+
+<Steps>
+
+### Run the migration
+
+Run `supabase/migrations/20261205000000_health_daily.sql` ([Supabase setup](/supabase)) before installing this version, or Today and Trends show errors.
+
+### Regenerate and run the app
+
+```bash
+cd ios
+xcodegen generate
+```
+
+The project adds the HealthKit capability and background delivery.
+
+### Allow access
+
+On Today, tap **Allow Apple Health**. If your Recovery source was still WHOOP, it moves to Auto, which keeps showing WHOOP on every day WHOOP has a score. The first sync reads the last 90 days.
+
+</Steps>
+
+To change what the app may read or write, open the Health app, tap your picture, then Apps. Health never tells an app what it was refused, so a refused type just looks like no data.
+
+## Recovery source
+
+Open it with the gear on Today.
+
+| Setting | Today and Trends show |
+|---|---|
+| **WHOOP** | WHOOP Recovery, Strain and Sleep. Apple Health is still read for walking, steps and workouts if allowed |
+| **Apple Health** | Readiness, Load and Sleep worked out from your Watch. The app stops asking WHOOP for new data |
+| **Auto** | WHOOP for any day with a recovery score, otherwise Apple Watch |
+
+Both keep their own tables, so switching loses nothing. While you have both, Trends has a **Show both sources** switch.
+
+## How the scores work
+
+These are our own estimates. They are not WHOOP's, and not medical measurements.
+
+**Readiness (0 to 100)** compares last night's heart rate variability (HRV) and resting heart rate with your previous 30 days, then adds sleep:
+
+`50 + 18 × HRV z-score + 10 × resting heart rate z-score (lower is better) + 25 × (asleep ÷ need − 0.85)`
+
+Sleep counts up to 110% of need. It needs 7 earlier nights of HRV first, and shows "Calibrating" until then. 67 and up reads "Ready", 34 to 66 "Steady", below that "Take it easy".
+
+**Load (0 to 21)** adds workout minutes, weighted by Apple's effort rating where there is one, to active energy above 200 kcal, on a curve that flattens toward 21.
+
+**Sleep** is time asleep as a percent of need: 8 hours unless you change it, plus up to 45 minutes after a high-load day. A night belongs to the day you wake up, counting sleep that ends between noon the day before and noon that day, so an afternoon nap counts toward the next morning.
+
+**HRV:** WHOOP reports RMSSD and Apple Watch SDNN. They are different measures, so Trends draws them as separate lines and neither is used as the other's baseline.
+
+## Walking
+
+Trends charts walking asymmetry and walking speed, with your rehab phases shaded behind (set your surgery date to see them). The iPhone measures these while it's on you.
+
+## What gets written to Health
+
+| You log | Health gets |
+|---|---|
+| Food | Calories, protein, carbs and fat. If a day has an end-of-day total, only the total |
+| Water | The day's total |
+| Check-ins | Weight and waist, copied across at each Health sync |
+| GPS runs | A running workout with distance and route. Route times are spread evenly, since the saved route has none |
+| Strength sessions | A strength workout from start to finish |
+
+Each category has a switch under the gear. Editing replaces what was written before, and deleting in the app deletes it from Health. Treadmill runs aren't written, because a Watch usually records them already. A check-in deleted from the database stays in Health.
+
+## Background updates
+
+Health can wake the app about hourly when new sleep, heart or workout data arrives. iOS decides when, and can't read Health while the phone is locked, so opening the app is the sure way to refresh.
+
+<Callout type="info">
+  Whether a free Apple ID (Personal Team) can sign HealthKit with background delivery depends on your Xcode version. If signing fails on those capabilities, you need the paid Apple Developer Program.
+</Callout>

@@ -39,6 +39,8 @@ final class TrainStore {
     /// Finished workouts, newest first.
     var history: [HistoryEntry] = []
     var historyLoaded = false
+    /// Workouts Apple Health recorded outside this app, by date.
+    var healthWorkouts: [String: [HealthWorkout]] = [:]
     /// Earliest date (yyyy-MM-dd) the history covers.
     var historySince: String?
     /// Shown after Finish so it is clear the workout was saved.
@@ -222,7 +224,9 @@ final class TrainStore {
         defer { finishing = false }
         do {
             try await saveObservations()
-            try await API.patch("workout_sessions", id: session.id, SessionComplete(completedAt: ISO8601DateFormatter().string(from: Date())))
+            let completedAt = Date()
+            try await API.patch("workout_sessions", id: session.id, SessionComplete(completedAt: ISO8601DateFormatter().string(from: completedAt)))
+            HealthWriter.shared.save(session: session, completedAt: completedAt)
             let done = blocks.reduce(0) { $0 + $1.sets.filter(\.done).count }
             self.session = nil
             blocks = []

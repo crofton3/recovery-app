@@ -132,6 +132,7 @@ final class RunStore {
             runs.sort { $0.startedAt > $1.startedAt }
             setPending(pending.filter { $0.id != run.id })
             errorMessage = nil
+            HealthWriter.shared.save(run: run)
         } catch {
             errorMessage = "Saved on this phone. It will sync when you are back online."
         }
@@ -143,6 +144,7 @@ final class RunStore {
             try await API.delete("runs", id: run.id)
             runs.removeAll { $0.id == run.id }
             errorMessage = nil
+            HealthWriter.shared.deleteRun(run.id)
         } catch { errorMessage = error.localizedDescription }
     }
 
@@ -161,6 +163,7 @@ final class RunStore {
         for run in pending {
             guard (try? await API.upsert("runs", run, onConflict: "id")) != nil else { continue }
             setPending(pending.filter { $0.id != run.id })
+            HealthWriter.shared.save(run: run)
         }
     }
 

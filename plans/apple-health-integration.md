@@ -1,6 +1,8 @@
 # Plan: Apple Health integration (alongside WHOOP)
 
-Status: proposal · December 2026
+Status: built, December 2026. How it works now is in `docs/content/apple-health.mdx`.
+
+Differences from the proposal: connecting Apple Health moves an untouched WHOOP setting to Auto; `health_daily` also stores baseline nights, step length, double support, outside weight and outside workouts; respiratory rate and wrist temperature (marked optional) were left out; check-ins have no entry screen in the app, so they are copied to Health during each sync. Not yet checked on a real iPhone and Watch.
 
 ## Goal
 
