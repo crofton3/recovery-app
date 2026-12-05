@@ -218,7 +218,8 @@ final class TrainStore {
         publishWorkout()
     }
 
-    func finish() async {
+    /// `writeToHealth` is false for a workout the Watch recorded, because the Watch already saved it to Health.
+    func finish(writeToHealth: Bool = true) async {
         guard let session, !finishing, savingSets.isEmpty else { return }
         finishing = true
         defer { finishing = false }
@@ -226,7 +227,7 @@ final class TrainStore {
             try await saveObservations()
             let completedAt = Date()
             try await API.patch("workout_sessions", id: session.id, SessionComplete(completedAt: ISO8601DateFormatter().string(from: completedAt)))
-            HealthWriter.shared.save(session: session, completedAt: completedAt)
+            if writeToHealth { HealthWriter.shared.save(session: session, completedAt: completedAt) }
             let done = blocks.reduce(0) { $0 + $1.sets.filter(\.done).count }
             self.session = nil
             blocks = []

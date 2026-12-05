@@ -68,7 +68,12 @@ final class HealthKitService: HealthSource {
         return out
     }
 
-    private func isOwn(_ sample: HKSample) -> Bool { sample.sourceRevision.source.bundleIdentifier == Bundle.main.bundleIdentifier }
+    /// Written by this app, or by its Watch app (whose bundle ID starts with the phone's).
+    private func isOwn(_ sample: HKSample) -> Bool {
+        guard let own = Bundle.main.bundleIdentifier else { return false }
+        let source = sample.sourceRevision.source.bundleIdentifier
+        return source == own || source.hasPrefix(own + ".")
+    }
 
     private func range(_ from: Date, _ to: Date) -> NSPredicate { HKQuery.predicateForSamples(withStart: from, end: to) }
 

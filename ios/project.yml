@@ -15,8 +15,11 @@ targets:
     sources:
       - AchillesRecovery
       - Shared
+      - WatchShared
     dependencies:
       - target: AchillesWidgets
+      # Installs together with the phone app, and shows up in the Watch app on the phone.
+      - target: AchillesWatch
     entitlements:
       path: AchillesRecovery/AchillesRecovery.entitlements
       properties:
@@ -62,6 +65,78 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(inherited).widgets
         TARGETED_DEVICE_FAMILY: "1"
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+  # The Apple Watch app. Sources it shares with the phone are listed by path, so nothing UIKit-only gets in.
+  AchillesWatch:
+    type: application
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources:
+      - AchillesWatch
+      - WatchShared
+      - path: AchillesRecovery/Data/RunEngine.swift
+      - path: AchillesRecovery/Data/RunRecord.swift
+      - path: AchillesRecovery/Data/Models.swift
+      - path: AchillesRecovery/Data/WeeklyProgram.swift
+      - path: AchillesRecovery/Design/Theme.swift
+    dependencies:
+      - target: AchillesWatchWidgets
+    entitlements:
+      path: AchillesWatch/AchillesWatch.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+        com.apple.security.application-groups:
+          - $(APP_GROUP_ID)
+    info:
+      path: AchillesWatch/Info.plist
+      properties:
+        CFBundleDisplayName: Achilles
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: $(APP_BUNDLE_ID)
+        WKBackgroundModes:
+          - workout-processing
+        AppGroupID: $(APP_GROUP_ID)
+        NSHealthShareUsageDescription: Heart rate and distance are read while you run or lift, so the workout shows live numbers.
+        NSHealthUpdateUsageDescription: Runs and strength workouts you record on the Watch are saved to Health.
+        NSLocationWhenInUseUsageDescription: Your location is used to measure distance, pace and your route while you run.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).watchkitapp
+        TARGETED_DEVICE_FAMILY: "4"
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+  # Complications and Smart Stack widgets on the Watch.
+  AchillesWatchWidgets:
+    type: app-extension
+    platform: watchOS
+    deploymentTarget: "10.0"
+    sources:
+      - AchillesWatchWidgets
+      - WatchShared
+      - path: AchillesRecovery/Data/RunEngine.swift
+      - path: AchillesRecovery/Data/RunRecord.swift
+      - path: AchillesRecovery/Data/Models.swift
+      - path: AchillesRecovery/Data/WeeklyProgram.swift
+      - path: AchillesRecovery/Design/Theme.swift
+    entitlements:
+      path: AchillesWatchWidgets/AchillesWatchWidgets.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - $(APP_GROUP_ID)
+    info:
+      path: AchillesWatchWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Achilles
+        AppGroupID: $(APP_GROUP_ID)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_BUNDLE_ID).watchkitapp.widgets
+        TARGETED_DEVICE_FAMILY: "4"
         GENERATE_INFOPLIST_FILE: NO
         CODE_SIGN_STYLE: Automatic
         SKIP_INSTALL: YES

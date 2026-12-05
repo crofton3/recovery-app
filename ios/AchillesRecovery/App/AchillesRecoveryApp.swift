@@ -2,22 +2,31 @@ import SwiftUI
 
 @main
 struct AchillesRecoveryApp: App {
-    @State private var store = AppStore()
+    @State private var store: AppStore
     @State private var train: TrainStore
-    @State private var achilles = AchillesStore()
+    @State private var achilles: AchillesStore
     @State private var fuel = FuelStore()
     @State private var trends = TrendsStore()
-    @State private var runs = RunStore()
+    @State private var runs: RunStore
     @State private var runTracker: RunTracker
 
     init() {
+        let store = AppStore()
         let train = TrainStore()
+        let achilles = AchillesStore()
+        let runs = RunStore()
         let tracker = RunTracker()
+        _store = State(initialValue: store)
+        _achilles = State(initialValue: achilles)
+        _runs = State(initialValue: runs)
         _train = State(initialValue: train)
         _runTracker = State(initialValue: tracker)
         Self.connectLiveActivities(train: train, tracker: tracker)
         // Set up at launch so Health can wake the app in the background.
         HealthSync.shared.startObserving()
+        // Also set up at launch, so the Watch can wake the app to save what it logged.
+        WatchBridge.shared.start()
+        WatchBridge.shared.attach(store: store, train: train, achilles: achilles, runs: runs)
 
         let appearance = UITabBarAppearance()
         appearance.configureWithOpaqueBackground()
@@ -75,6 +84,16 @@ struct RootView: View {
     @State private var tab: AppTab = .today
     @State private var trainMode = TrainView.sessionMode
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(AppStore.self) private var store
+    @Environment(AchillesStore.self) private var achilles
+
+    /// Changes whenever something the Watch shows changes.
+    private var watchSignature: String {
+        let today = store.today
+        let scores: [Double] = [today?.score ?? -1, today?.load ?? -1, today?.sleepPerformance ?? -1]
+        let milestonesDone = achilles.milestones.filter { $0.doneAt != nil }.count
+        return "\(scores)|\(store.waterOz)|\(store.pain)|\(store.swelling)|\(store.achillesLogged)|\(achilles.phase)|\(milestonesDone)|\(store.schedule.count)"
+    }
 
     var body: some View {
         TabView(selection: $tab) {
@@ -99,8 +118,14 @@ struct RootView: View {
         }
         .tint(tab.tint)
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await NotificationPlanner.refresh() } }
+            if phase == .active {
+                Task { await NotificationPlanner.refresh() }
+                WatchBridge.shared.drain()
+                WatchBridge.shared.push()
+            }
         }
+        // Keeps the Watch in step with what the phone shows.
+        .onChange(of: watchSignature) { WatchBridge.shared.push() }
         .task { await NotificationPlanner.refresh() }
         .animation(Aurora.base, value: tab)
     }

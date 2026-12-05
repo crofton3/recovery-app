@@ -2,6 +2,9 @@ included:
   - AchillesRecovery
   - AchillesRecoveryTests
   - AchillesWidgets
+  - AchillesWatch
+  - AchillesWatchWidgets
+  - WatchShared
   - Shared
 excluded:
   - AchillesRecovery/Config/Secrets.swift
